@@ -192,18 +192,4 @@ ecoloop/
 
 ---
 
-## 👥 8. College Presentation Tips
-
-When presenting EcoLoop to evaluators or faculty:
-1. **Start on the Home Page**: Highlight the hero section, the circular economy mission, and illustrative impact statistics.
-2. **Demonstrate AI Scan**: Click *Try AI Scan*, upload a device image or use the camera, show the laser scanning animation, and click *Continue to Pickup Form*.
-3. **Show Pickup Validation**: Demonstrate how the scanned item auto-fills the form, test Indian phone and PIN validation, and submit a pickup.
-4. **Walk through the Data-Wipe Guide**: Select different device tabs, check off steps, and show how progress is saved in `localStorage`.
-5. **Explore the Marketplace**: Add a salvaged laptop RAM module to the cart, adjust quantity, checkout, and view the generated order in `/orders`.
-6. **Download an Official Certificate**: Open `/certificates`, select a verified certificate, and click **Download Official PDF** to showcase the client-side generated PDF certificate.
-7. **Role-Switch to Recycler or Admin**: Use the Login page's 1-Click buttons to show how recyclers audit hardware batches and admins review facility applications.
-
----
-
-*EcoLoop &mdash; Engineering clean tech solutions for a circular tomorrow.*
 
