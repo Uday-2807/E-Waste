@@ -1,0 +1,488 @@
+/* Pickup & Form Styles */
+
+.pickup-page-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2.5rem;
+}
+
+@media (min-width: 992px) {
+  .pickup-page-layout {
+    grid-template-columns: 1.6fr 1fr;
+  }
+}
+
+.pickup-form-card {
+  background: #FFFFFF;
+  border: 1.5px solid rgba(209, 250, 229, 0.9);
+  border-radius: var(--radius-2xl);
+  padding: 2.25rem;
+  box-shadow: 0 12px 36px -6px rgba(31, 138, 76, 0.1), 0 6px 18px -4px rgba(234, 179, 8, 0.08);
+  position: relative;
+  overflow: hidden;
+}
+
+.pickup-form-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #1F8A4C, #22C55E 50%, #FACC15 100%);
+}
+
+.form-section-title {
+  font-size: 1.2rem;
+  font-weight: 800;
+  font-family: var(--font-heading);
+  color: var(--color-dark);
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1.5px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.form-section-title svg {
+  color: var(--color-primary);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .form-row-2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .form-row-3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.form-label {
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-family: var(--font-heading);
+  color: var(--color-dark);
+}
+
+.form-label-optional {
+  font-size: 0.775rem;
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.form-input, .form-select, .form-textarea {
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 0.95rem;
+  font-size: 0.95rem;
+  font-family: var(--font-body);
+  color: var(--color-text-main);
+  background-color: #FFFFFF;
+  transition: var(--transition);
+}
+
+.form-input:hover, .form-select:hover, .form-textarea:hover {
+  border-color: var(--color-primary-soft);
+}
+
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: var(--color-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22), 0 0 0 6px rgba(234, 179, 8, 0.14);
+}
+
+.form-input.input-error, .form-select.input-error {
+  border-color: var(--color-error);
+  background-color: #FFFDFD;
+}
+
+.form-error-msg {
+  font-size: 0.775rem;
+  color: var(--color-error);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* Sidebar Summary Card */
+.pickup-summary-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.summary-sticky-card {
+  background-color: #FFFFFF;
+  border: 1.5px solid rgba(209, 250, 229, 0.9);
+  border-radius: var(--radius-2xl);
+  padding: 2rem;
+  box-shadow: 0 12px 32px -6px rgba(31, 138, 76, 0.1), 0 6px 16px -2px rgba(234, 179, 8, 0.08);
+  position: sticky;
+  position: relative;
+  overflow: hidden;
+  transition: var(--transition-spring);
+}
+
+.summary-sticky-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 36px -4px rgba(31, 138, 76, 0.14), 0 8px 18px -2px rgba(234, 179, 8, 0.12);
+}
+
+.summary-sticky-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #1F8A4C, #FACC15);
+}
+
+.summary-title {
+  font-size: 1.2rem;
+  font-weight: 800;
+  font-family: var(--font-heading);
+  color: var(--color-dark);
+  margin-bottom: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.summary-detail-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.75rem 0;
+  border-bottom: 1px dashed rgba(209, 250, 229, 0.9);
+  font-size: 0.9rem;
+}
+
+.summary-label {
+  color: var(--color-text-secondary);
+}
+
+.summary-val {
+  font-weight: 700;
+  color: var(--color-dark);
+  text-align: right;
+  max-width: 60%;
+  word-break: break-word;
+}
+
+.prefill-banner {
+  background: linear-gradient(90deg, #DCFCE7 0%, #FEF9C3 100%);
+  border: 1.5px solid #86EFAC;
+  border-radius: var(--radius-lg);
+  padding: 0.95rem 1.35rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  color: #143B26;
+  box-shadow: 0 4px 12px rgba(34, 197, 94, 0.08);
+}
+
+/* Success Card */
+.pickup-success-card {
+  text-align: center;
+  background: #FFFFFF;
+  border: 1.5px solid #86EFAC;
+  border-radius: var(--radius-2xl);
+  padding: 3.5rem 2rem;
+  box-shadow: 0 16px 40px -8px rgba(31, 138, 76, 0.15), 0 8px 20px -4px rgba(234, 179, 8, 0.12);
+  max-width: 680px;
+  margin: 1.5rem auto;
+  position: relative;
+  overflow: hidden;
+}
+
+.pickup-success-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: linear-gradient(90deg, #1F8A4C, #22C55E 50%, #FACC15 100%);
+}
+
+.success-icon-wrap {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #DCFCE7 0%, #FEF9C3 100%);
+  color: var(--color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1.5rem;
+  border: 2px solid #86EFAC;
+  box-shadow: 0 8px 24px rgba(31, 138, 76, 0.2), 0 4px 12px rgba(234, 179, 8, 0.2);
+}
+
+.success-pickup-id {
+  display: inline-block;
+  background: linear-gradient(135deg, #F0FDF4 0%, #FEFCE8 100%);
+  border: 1.5px dashed var(--color-primary);
+  color: var(--color-primary-dark);
+  font-weight: 800;
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  padding: 0.6rem 1.75rem;
+  border-radius: var(--radius-lg);
+  margin: 1rem 0 1.5rem;
+  box-shadow: 0 4px 12px rgba(31, 138, 76, 0.08);
+}
+
+/* Pickups Table & List in MyPickups */
+.pickups-table-wrap {
+  background-color: #FFFFFF;
+  border: 1.5px solid rgba(209, 250, 229, 0.9);
+  border-radius: var(--radius-xl);
+  overflow-x: auto;
+  box-shadow: 0 8px 24px -4px rgba(31, 138, 76, 0.08);
+}
+
+.pickups-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.9rem;
+}
+
+.pickups-table th {
+  background: linear-gradient(180deg, #F0FDF4 0%, #F8FAF8 100%);
+  color: var(--color-dark);
+  font-weight: 800;
+  font-family: var(--font-heading);
+  padding: 1.1rem 1.25rem;
+  border-bottom: 1.5px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.pickups-table td {
+  padding: 1.15rem 1.25rem;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-dark);
+  transition: background-color 0.2s ease;
+}
+
+.pickups-table tr {
+  transition: var(--transition-fast);
+}
+
+.pickups-table tbody tr:hover {
+  background-color: rgba(240, 253, 244, 0.85);
+}
+
+.step-buttons {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+/* =================================
+   MY PICKUP SCHEDULES SECTION
+================================= */
+
+.pickup-history-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.5rem 2rem;
+  margin: 2rem 0;
+  background: #ffffff;
+  border: 1px solid #d5eadb;
+  border-left: 5px solid #168849;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+}
+
+.pickup-history-content {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.pickup-history-icon {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #168849;
+  background: #eaf7ee;
+  border-radius: 12px;
+}
+
+.pickup-history-content h3 {
+  margin: 0 0 0.4rem;
+  color: var(--color-dark);
+  font-size: 1.1rem;
+}
+
+.pickup-history-content p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+
+/* =================================
+   FOUR-STEP FORM PROGRESS
+================================= */
+
+.pickup-stepper {
+  margin-bottom: 2rem;
+}
+
+.pickup-stepper-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+
+.pickup-stepper-heading strong {
+  color: var(--color-primary);
+}
+
+.pickup-stepper-heading span {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.pickup-stepper-track {
+  width: 100%;
+  height: 6px;
+  background: var(--color-border);
+  border-radius: 20px;
+  overflow: hidden;
+  margin-bottom: 1.5rem;
+}
+
+.pickup-stepper-fill {
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: 20px;
+  transition: width 0.3s ease;
+}
+
+.pickup-stepper-labels {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+}
+
+.pickup-stepper-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  transition: color 0.2s ease;
+}
+
+.pickup-stepper-number {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  font-weight: 700;
+}
+
+.pickup-stepper-item.active,
+.pickup-stepper-item.completed {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.pickup-stepper-item.active .pickup-stepper-number,
+.pickup-stepper-item.completed .pickup-stepper-number {
+  background: var(--color-primary);
+  color: #ffffff;
+  border-color: var(--color-primary);
+}
+
+
+/* =================================
+   STEP NAVIGATION BUTTONS
+================================= */
+
+.step-buttons {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.step-buttons-next {
+  justify-content: flex-end;
+}
+
+.step-buttons-final {
+  justify-content: space-between;
+}
+
+
+/* =================================
+   RESPONSIVE DESIGN
+================================= */
+
+@media (max-width: 650px) {
+  .pickup-history-section {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 1.25rem;
+  }
+
+  .pickup-history-section .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .pickup-stepper-labels {
+    gap: 0.15rem;
+  }
+
+  .pickup-stepper-item {
+    font-size: 0.65rem;
+  }
+
+  .pickup-stepper-number {
+    width: 28px;
+    height: 28px;
+  }
+
+  .step-buttons .btn {
+    flex: 1;
+  }
+}

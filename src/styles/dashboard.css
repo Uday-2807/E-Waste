@@ -1,0 +1,184 @@
+/* Dashboard Styles */
+
+/* Dashboard Styles */
+
+.dashboard-header-card {
+  background: linear-gradient(135deg, #123524 0%, #1F8A4C 60%, #15803D 100%);
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-2xl);
+  padding: 2.5rem 2.25rem;
+  color: #FFFFFF;
+  margin-bottom: 2.5rem;
+  box-shadow: 0 16px 36px -8px rgba(20, 59, 38, 0.3), 0 6px 18px -4px rgba(234, 179, 8, 0.2);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+.dashboard-header-card::after {
+  content: "";
+  position: absolute;
+  top: -50px;
+  right: -50px;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.3) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.dashboard-user-info {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  position: relative;
+  z-index: 1;
+}
+
+.dashboard-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+  font-weight: 800;
+  font-family: var(--font-heading);
+  border: 2.5px solid #FACC15;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.45);
+}
+
+.dashboard-name {
+  font-size: 1.75rem;
+  font-weight: 800;
+  font-family: var(--font-heading);
+  color: #FFFFFF;
+  letter-spacing: -0.01em;
+}
+
+.dashboard-sub {
+  font-size: 0.95rem;
+  color: #DCFCE7;
+  margin-top: 0.25rem;
+}
+
+/* Quick Actions Grid */
+.dashboard-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 2.5rem;
+}
+
+.action-card-btn {
+  background-color: #FFFFFF;
+  border: 1.5px solid rgba(209, 250, 229, 0.9);
+  border-radius: var(--radius-xl);
+  padding: 1.35rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  text-align: left;
+  box-shadow: 0 6px 18px -4px rgba(31, 138, 76, 0.08);
+  transition: var(--transition-spring);
+  cursor: pointer;
+}
+
+.action-card-btn:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 16px 32px -4px rgba(31, 138, 76, 0.16), 0 8px 16px -2px rgba(234, 179, 8, 0.15);
+  border-color: #22C55E;
+}
+
+.action-card-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-lg);
+  background-color: #F0FDF4;
+  color: var(--color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1.5px solid #DCFCE7;
+  transition: var(--transition-spring);
+}
+
+.action-card-btn:hover .action-card-icon {
+  background: linear-gradient(135deg, #FEF9C3 0%, #FEF08A 100%);
+  color: #713F12;
+  border-color: #FACC15;
+  transform: scale(1.1) rotate(6deg);
+}
+
+.action-card-title {
+  font-weight: 800;
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  color: var(--color-dark);
+}
+
+.action-card-desc {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+/* Dashboard Two-Column Layout */
+.dashboard-grid-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+}
+
+@media (min-width: 992px) {
+  .dashboard-grid-layout {
+    grid-template-columns: 1.5fr 1fr;
+  }
+}
+
+.dashboard-card {
+  background-color: #FFFFFF;
+  border: 1.5px solid rgba(209, 250, 229, 0.9);
+  border-radius: var(--radius-2xl);
+  padding: 2rem;
+  box-shadow: 0 10px 30px -6px rgba(31, 138, 76, 0.08);
+  margin-bottom: 2rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.dashboard-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #1F8A4C, #FACC15);
+}
+
+.dashboard-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1.5px solid var(--color-border);
+}
+
+.dashboard-card-title {
+  font-size: 1.2rem;
+  font-weight: 800;
+  font-family: var(--font-heading);
+  color: var(--color-dark);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+

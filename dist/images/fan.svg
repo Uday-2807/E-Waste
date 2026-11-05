@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="100%" height="100%">
+  <rect width="400" height="300" fill="#EDF4F0"/>
+  <!-- Fan Frame -->
+  <rect x="100" y="50" width="200" height="200" rx="20" fill="#2D3748" stroke="#1A202C" stroke-width="4"/>
+  <!-- Mounting Holes -->
+  <circle cx="115" cy="65" r="8" fill="#EDF4F0"/>
+  <circle cx="285" cy="65" r="8" fill="#EDF4F0"/>
+  <circle cx="115" cy="235" r="8" fill="#EDF4F0"/>
+  <circle cx="285" cy="235" r="8" fill="#EDF4F0"/>
+  <!-- Fan Rotor Chamber -->
+  <circle cx="200" cy="150" r="85" fill="#1A202C"/>
+  <!-- Hub -->
+  <circle cx="200" cy="150" r="35" fill="#21834B" stroke="#34D399" stroke-width="2"/>
+  <!-- Fan Blades -->
+  <path d="M 200 115 C 220 85 240 100 230 130 Z" fill="#4A5568"/>
+  <path d="M 235 150 C 265 170 250 190 220 180 Z" fill="#4A5568"/>
+  <path d="M 200 185 C 180 215 160 200 170 170 Z" fill="#4A5568"/>
+  <path d="M 165 150 C 135 130 150 110 180 120 Z" fill="#4A5568"/>
+  <circle cx="200" cy="150" r="12" fill="#E2E8F0"/>
+  <text x="200" y="275" font-family="sans-serif" font-size="12" font-weight="bold" fill="#21834B" text-anchor="middle">12V PWM Brushless DC Fan</text>
+</svg>
+

@@ -1,0 +1,408 @@
+import React, { useState, useRef, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  UploadCloud,
+  Camera,
+  ScanLine,
+  CheckCircle,
+  AlertTriangle,
+  ArrowRight,
+  RotateCcw,
+  Sparkles,
+  Info
+} from "lucide-react";
+import PageContainer from "../components/PageContainer";
+import SectionHeading from "../components/SectionHeading";
+import { analyzeDeviceImage } from "../services/mockAIService";
+import { ITEM_CATEGORIES } from "../data/samplePickups";
+import "../styles/scan.css";
+
+export default function AIScan() {
+  const navigate = useNavigate();
+
+  // State
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
+  const [isScanning, setIsScanning] = useState(false);
+  const [scanResult, setScanResult] = useState(null);
+  const [cameraActive, setCameraActive] = useState(false);
+  const [cameraError, setCameraError] = useState(null);
+
+  // Editable fields after prediction
+  const [itemName, setItemName] = useState("");
+  const [category, setCategory] = useState("Laptop");
+  const [condition, setCondition] = useState("Non-functional / For Scrap");
+
+  // Refs for camera
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+
+  // Cleanup object URLs and camera streams on unmount
+  useEffect(() => {
+    return () => {
+      if (imagePreviewUrl) {
+        URL.revokeObjectURL(imagePreviewUrl);
+      }
+      stopCamera();
+    };
+  }, [imagePreviewUrl]);
+
+  // Handle file input selection
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    stopCamera();
+    if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+
+    const objectUrl = URL.createObjectURL(file);
+    setSelectedFile(file);
+    setImagePreviewUrl(objectUrl);
+    setScanResult(null);
+
+    // Auto-trigger analysis
+    runScanAnalysis(file);
+  };
+
+  // Run AI analysis
+  const runScanAnalysis = async (file) => {
+    setIsScanning(true);
+    setScanResult(null);
+
+    try {
+      const result = await analyzeDeviceImage(file);
+      setScanResult(result);
+      setItemName(result.itemName);
+      setCategory(result.category);
+    } catch (err) {
+      console.error("AI Scan failure:", err);
+    } finally {
+      setIsScanning(false);
+    }
+  };
+
+  // Start Camera
+  const startCamera = async () => {
+    setCameraError(null);
+    setScanResult(null);
+    if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+    setImagePreviewUrl(null);
+    setSelectedFile(null);
+
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error("Camera API is not supported in this browser environment.");
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } }
+      });
+
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+      setCameraActive(true);
+    } catch (err) {
+      console.warn("Camera access denied or unavailable:", err);
+      setCameraError(
+        "Camera permission denied or camera device not detected. You can upload an image file instead."
+      );
+      setCameraActive(false);
+    }
+  };
+
+  // Capture Photo from Camera
+  const capturePhoto = () => {
+    if (!videoRef.current) return;
+
+    const video = videoRef.current;
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const file = new File([blob], "camera-capture.jpg", { type: "image/jpeg" });
+      const previewUrl = URL.createObjectURL(file);
+
+      stopCamera();
+      setSelectedFile(file);
+      setImagePreviewUrl(previewUrl);
+
+      runScanAnalysis(file);
+    }, "image/jpeg");
+  };
+
+  // Stop Camera
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    setCameraActive(false);
+  };
+
+  // Reset Scanner
+  const resetScanner = () => {
+    stopCamera();
+    if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+    setSelectedFile(null);
+    setImagePreviewUrl(null);
+    setScanResult(null);
+    setItemName("");
+  };
+
+  // Continue to Pickup Page with state
+  const handleContinueToPickup = () => {
+    const payload = {
+      itemName: itemName.trim() || scanResult?.itemName || "Scanned Electronic Device",
+      category: category,
+      condition: condition,
+      fromScan: true
+    };
+
+    // Save to sessionStorage as fallback
+    try {
+      sessionStorage.setItem("ecoloop_scan_prefill", JSON.stringify(payload));
+    } catch (e) {
+      console.warn(e);
+    }
+
+    navigate("/pickup", { state: { scannedItem: payload } });
+  };
+
+  return (
+    <PageContainer>
+      <div className="scan-container">
+        <SectionHeading
+          eyebrow="Computer Vision Assistant"
+          title="AI Device Scanner"
+          subtitle="Identify your obsolete electronics, receive safe handling guidance, and auto-populate your doorstep pickup dispatch."
+          center
+        />
+
+        <div className="scan-card">
+          {/* Top Options Bar */}
+          <div className="scan-options-row">
+            <button
+              onClick={() => {
+                if (cameraActive) stopCamera();
+                document.getElementById("file-upload-input")?.click();
+              }}
+              className="btn btn-outline"
+            >
+              <UploadCloud size={18} />
+              <span>Upload Photo</span>
+            </button>
+
+            <button
+              onClick={cameraActive ? stopCamera : startCamera}
+              className={`btn ${cameraActive ? "btn-danger" : "btn-secondary"}`}
+            >
+              <Camera size={18} />
+              <span>{cameraActive ? "Close Camera" : "Open Camera"}</span>
+            </button>
+
+            {(imagePreviewUrl || scanResult) && (
+              <button onClick={resetScanner} className="btn btn-outline" style={{ marginLeft: "auto" }}>
+                <RotateCcw size={16} />
+                <span>Reset</span>
+              </button>
+            )}
+          </div>
+
+          {/* Camera Error Message */}
+          {cameraError && (
+            <div className="ai-safety-disclaimer" style={{ backgroundColor: "#FEE2E2", borderColor: "#F87171", color: "#991B1B" }}>
+              <AlertTriangle size={18} style={{ flexShrink: 0 }} />
+              <div>{cameraError}</div>
+            </div>
+          )}
+
+          {/* Live Camera View */}
+          {cameraActive && (
+            <div className="camera-view-container">
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className="camera-video"
+              />
+              <div className="camera-controls">
+                <button onClick={capturePhoto} className="btn btn-primary btn-lg">
+                  <Camera size={20} />
+                  <span>Snap Photo & Scan</span>
+                </button>
+                <button onClick={stopCamera} className="btn btn-outline" style={{ backgroundColor: "#ffffff" }}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Hidden File Input */}
+          <input
+            id="file-upload-input"
+            type="file"
+            accept="image/*"
+            style={{ display: "none" }}
+            onChange={handleFileChange}
+          />
+
+          {/* Upload Dropzone if no preview and camera is off */}
+          {!imagePreviewUrl && !cameraActive && (
+            <div
+              className="upload-dropzone"
+              onClick={() => document.getElementById("file-upload-input")?.click()}
+            >
+              <div className="dropzone-icon">
+                <ScanLine size={30} />
+              </div>
+              <div>
+                <div className="dropzone-title">Click to upload or drag an image here</div>
+                <div className="dropzone-subtitle">Supports JPG, PNG, WEBP of laptops, phones, cables, and components</div>
+              </div>
+              <span className="badge-demo">
+                <Sparkles size={12} />
+                <span>AI Prediction Simulator</span>
+              </span>
+            </div>
+          )}
+
+          {/* Image Preview with Laser Scanning Animation Overlay */}
+          {imagePreviewUrl && (
+            <div className="preview-container">
+              <img src={imagePreviewUrl} alt="Uploaded Device Preview" className="preview-image" />
+
+              {/* Laser Line Overlay during active scan */}
+              {isScanning && (
+                <div className="scanning-overlay">
+                  <div className="scan-laser-line" />
+                  <div className="scan-targeting-corner corner-tl" />
+                  <div className="scan-targeting-corner corner-tr" />
+                  <div className="scan-targeting-corner corner-bl" />
+                  <div className="scan-targeting-corner corner-br" />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Scanning Progress */}
+          {isScanning && (
+            <div style={{ textAlign: "center", padding: "1.5rem 0" }}>
+              <div className="spinner" style={{ margin: "0 auto 1rem" }} />
+              <p style={{ fontWeight: 600, color: "var(--color-dark)" }}>
+                Extracting visual features & computing classification scores...
+              </p>
+              <p style={{ fontSize: "0.85rem", color: "var(--color-text-muted)" }}>
+                Evaluating device footprint, ports, and chassis contours
+              </p>
+            </div>
+          )}
+
+          {/* AI Result Panel */}
+          {scanResult && !isScanning && (
+            <div className="ai-results-panel">
+              <div className="ai-header-badge">
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                  <CheckCircle size={20} style={{ color: "var(--color-primary)" }} />
+                  <h3 style={{ fontSize: "1.15rem", color: "var(--color-dark)" }}>AI Scan Prediction Ready</h3>
+                  <span className="badge-demo">Demo AI Model</span>
+                </div>
+                <div className="ai-confidence-pill">
+                  <Sparkles size={14} />
+                  <span>Confidence: {scanResult.confidence}%</span>
+                </div>
+              </div>
+
+              {/* Informational advice box */}
+              <div className="handling-advice-box">
+                <div className="handling-title">
+                  <Info size={16} />
+                  <span>Recommended Handling & Preparation</span>
+                </div>
+                <div>{scanResult.suggestedHandling}</div>
+              </div>
+
+              {/* Safety Disclaimer */}
+              <div className="ai-safety-disclaimer">
+                <AlertTriangle size={18} style={{ flexShrink: 0 }} />
+                <div>
+                  <strong>Academic Disclaimer:</strong> {scanResult.safetyDisclaimer}
+                </div>
+              </div>
+
+              {/* Editable Form for user correction */}
+              <div style={{ marginBottom: "1rem" }}>
+                <h4 style={{ fontSize: "0.95rem", marginBottom: "0.5rem", color: "var(--color-dark)" }}>
+                  Review & Confirm Hardware Details
+                </h4>
+                <p style={{ fontSize: "0.85rem", color: "var(--color-text-secondary)", marginBottom: "1rem" }}>
+                  You can modify the recognized category or specify the exact brand/model before scheduling collection.
+                </p>
+              </div>
+
+              <div className="form-grid-scan">
+                <div className="input-field-group">
+                  <label className="input-label">Recognized Device Name</label>
+                  <input
+                    type="text"
+                    value={itemName}
+                    onChange={(e) => setItemName(e.target.value)}
+                    className="input-control"
+                    placeholder="e.g. Dell Inspiron 15"
+                  />
+                </div>
+
+                <div className="input-field-group">
+                  <label className="input-label">Confirmed Category</label>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="input-control"
+                  >
+                    {ITEM_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="input-field-group">
+                  <label className="input-label">Hardware Condition</label>
+                  <select
+                    value={condition}
+                    onChange={(e) => setCondition(e.target.value)}
+                    className="input-control"
+                  >
+                    <option value="Non-functional / For Scrap">Non-functional / For Scrap</option>
+                    <option value="Powers on / Partially Working">Powers on / Partially Working</option>
+                    <option value="Functional / Cosmetic Wear">Functional / Cosmetic Wear</option>
+                    <option value="Untested / Salvaged Parts">Untested / Salvaged Parts</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: "1rem", marginTop: "1.5rem" }}>
+                <button
+                  type="button"
+                  onClick={handleContinueToPickup}
+                  className="btn btn-primary btn-lg"
+                >
+                  <span>Continue to Pickup Form</span>
+                  <ArrowRight size={18} />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </PageContainer>
+  );
+}
+

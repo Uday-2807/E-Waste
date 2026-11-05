@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="100%" height="100%">
+  <rect width="400" height="300" fill="#FDF8F3"/>
+  <!-- Heat Sink Copper Base Plate -->
+  <rect x="70" y="80" width="100" height="130" rx="4" fill="#B45309" stroke="#78350F" stroke-width="2"/>
+  <rect x="75" y="85" width="90" height="120" rx="2" fill="#D97706"/>
+  <text x="120" y="150" font-family="sans-serif" font-size="10" font-weight="bold" fill="#78350F" text-anchor="middle">CPU BASE</text>
+  
+  <!-- Sintered Copper Heat Pipes -->
+  <g fill="none" stroke="#D97706" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 120 120 L 220 120 L 250 100 L 320 100"/>
+    <path d="M 120 160 L 220 160 L 250 180 L 320 180"/>
+  </g>
+  <g fill="none" stroke="#F59E0B" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 120 120 L 220 120 L 250 100 L 320 100"/>
+    <path d="M 120 160 L 220 160 L 250 180 L 320 180"/>
+  </g>
+
+  <!-- Aluminum Cooling Radiator Fins -->
+  <rect x="260" y="60" width="70" height="170" rx="4" fill="#94A3B8" stroke="#64748B" stroke-width="2"/>
+  <!-- Fin lines -->
+  <g stroke="#CBD5E1" stroke-width="2">
+    <line x1="262" y1="75" x2="328" y2="75"/>
+    <line x1="262" y1="85" x2="328" y2="85"/>
+    <line x1="262" y1="95" x2="328" y2="95"/>
+    <line x1="262" y1="105" x2="328" y2="105"/>
+    <line x1="262" y1="115" x2="328" y2="115"/>
+    <line x1="262" y1="125" x2="328" y2="125"/>
+    <line x1="262" y1="135" x2="328" y2="135"/>
+    <line x1="262" y1="145" x2="328" y2="145"/>
+    <line x1="262" y1="155" x2="328" y2="155"/>
+    <line x1="262" y1="165" x2="328" y2="165"/>
+    <line x1="262" y1="175" x2="328" y2="175"/>
+    <line x1="262" y1="185" x2="328" y2="185"/>
+    <line x1="262" y1="195" x2="328" y2="195"/>
+    <line x1="262" y1="205" x2="328" y2="205"/>
+    <line x1="262" y1="215" x2="328" y2="215"/>
+  </g>
+  <text x="200" y="270" font-family="sans-serif" font-size="12" font-weight="bold" fill="#78350F" text-anchor="middle">Sintered Copper Heatpipe Cooler</text>
+</svg>
+

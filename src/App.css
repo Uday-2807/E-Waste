@@ -1,0 +1,40 @@
+/* App Global Wrapper Styles */
+.app-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.main-content {
+  flex: 1;
+}
+
+/* Demo Mode Global Watermark/Banner */
+.demo-top-bar {
+  background: linear-gradient(90deg, #FEF9C3 0%, #DCFCE7 50%, #FEF9C3 100%);
+  color: #713F12;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+  padding: 0.45rem 1rem;
+  border-bottom: 1px solid rgba(234, 179, 8, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  box-shadow: 0 1px 4px rgba(234, 179, 8, 0.08);
+  font-family: var(--font-heading);
+  letter-spacing: 0.01em;
+  transition: var(--transition-fast);
+}
+
+.demo-top-bar:hover {
+  background: linear-gradient(90deg, #FEF08A 0%, #BBF7D0 50%, #FEF08A 100%);
+  color: #143B26;
+}
+
+.demo-top-bar strong {
+  font-weight: 800;
+  color: #143B26;
+}
+

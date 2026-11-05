@@ -1,0 +1,194 @@
+:root {
+  /* Brand Color Palette - Light Green, Sunny Yellow, and Pure White */
+  --color-primary: #1F8A4C;
+  --color-primary-hover: #166E3B;
+  --color-primary-light: #EFFBF2;
+  --color-primary-glow: rgba(31, 138, 76, 0.25);
+
+  --color-dark: #123524;
+  --color-dark-surface: #0B2317;
+
+  /* Fresh Accent Palette */
+  --color-yellow: #EAB308;
+  --color-yellow-light: #FEF9C3;
+  --color-yellow-soft: #FFFDF0;
+  --color-yellow-glow: rgba(234, 179, 8, 0.25);
+
+  /* Backgrounds */
+  --color-bg-base: #FFFFFF;
+  --color-bg: #F7FCF8;
+  --color-card: rgba(255, 255, 255, 0.92);
+  --color-card-solid: #FFFFFF;
+  
+  /* Text */
+  --color-text-main: #1A3326;
+  --color-text-secondary: #52665A;
+  --color-text-muted: #7E9286;
+  
+  /* Borders */
+  --color-border: #E0EDE3;
+  --color-border-hover: #A7DEB7;
+  --color-border-yellow: #FDE68A;
+  --color-border-focus: #1F8A4C;
+
+  /* Status Colors */
+  --color-warning: #D97706;
+  --color-warning-light: #FEF3C7;
+  --color-error: #DC2626;
+  --color-error-light: #FEE2E2;
+  --color-info: #2563EB;
+  --color-info-light: #DBEAFE;
+  --color-success: #16A34A;
+  --color-success-light: #DCFCE7;
+
+  /* Typography */
+  --font-heading: 'Outfit', sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  
+  /* Gradients */
+  --gradient-bg-page: radial-gradient(1200px circle at 15% 10%, rgba(209, 250, 229, 0.6) 0%, transparent 55%),
+                      radial-gradient(900px circle at 85% 15%, rgba(254, 240, 138, 0.45) 0%, transparent 50%),
+                      radial-gradient(1000px circle at 50% 85%, rgba(220, 252, 231, 0.5) 0%, transparent 60%),
+                      linear-gradient(180deg, #FFFFFF 0%, #F8FCF8 30%, #FFFEF7 70%, #F5FBF6 100%);
+                      
+  --gradient-hero: linear-gradient(135deg, rgba(239, 251, 242, 0.9) 0%, rgba(254, 249, 195, 0.7) 50%, rgba(255, 255, 255, 0.95) 100%);
+  --gradient-cta: linear-gradient(135deg, #123524 0%, #1F8A4C 60%, #CA8A04 100%);
+  --gradient-badge: linear-gradient(135deg, #EFFBF2 0%, #FEF9C3 100%);
+  --gradient-accent: linear-gradient(135deg, #1F8A4C 0%, #22C55E 60%, #EAB308 100%);
+
+  /* High-end Layered Shadows */
+  --shadow-sm: 0 2px 4px rgba(18, 53, 36, 0.04), 0 1px 2px rgba(234, 179, 8, 0.03);
+  --shadow-md: 0 6px 16px rgba(18, 53, 36, 0.06), 0 2px 6px rgba(234, 179, 8, 0.04);
+  --shadow-lg: 0 12px 30px rgba(18, 53, 36, 0.08), 0 4px 10px rgba(234, 179, 8, 0.05);
+  
+  /* Vibrant Green-Yellow Hover Shadows */
+  --shadow-hover: 0 18px 36px -6px rgba(31, 138, 76, 0.16), 0 8px 18px -4px rgba(234, 179, 8, 0.14), 0 0 0 1.5px rgba(31, 138, 76, 0.2);
+  --shadow-btn-hover: 0 10px 22px rgba(31, 138, 76, 0.35), 0 4px 10px rgba(234, 179, 8, 0.2);
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 26px;
+  --radius-full: 9999px;
+
+  /* Smooth Elastic Transitions */
+  --transition-fast: all 0.15s ease-out;
+  --transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-spring: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Base Reset */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-family: var(--font-body);
+  background: var(--gradient-bg-page);
+  background-attachment: fixed;
+  color: var(--color-text-main);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  background: transparent;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Typography Defaults with Outfit Headings */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+  color: var(--color-dark);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+}
+
+p {
+  color: var(--color-text-secondary);
+  font-family: var(--font-body);
+}
+
+a {
+  color: var(--color-primary);
+  text-decoration: none;
+  transition: var(--transition);
+}
+
+a:hover {
+  color: var(--color-primary-hover);
+}
+
+button {
+  font-family: var(--font-heading);
+  cursor: pointer;
+  border: none;
+  background: none;
+  transition: var(--transition);
+}
+
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px var(--color-yellow-glow);
+}
+
+input, select, textarea {
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+/* Container */
+.container {
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+.text-center { text-align: center; }
+.text-left { text-align: left; }
+.text-right { text-align: right; }
+
+/* Demo Badge with Green-Yellow Sheen */
+.badge-demo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--gradient-badge);
+  color: #854D0E;
+  font-size: 0.775rem;
+  font-weight: 800;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-full);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid #FCD34D;
+  box-shadow: 0 2px 6px rgba(234, 179, 8, 0.15);
+  transition: var(--transition);
+}
+
+.badge-demo:hover {
+  transform: translateY(-1px) scale(1.03);
+  box-shadow: 0 4px 10px rgba(234, 179, 8, 0.25);
+  border-color: #F59E0B;
+}
