@@ -1,11 +1,15 @@
-import React from "react";
+import React, { useRef } from "react";
 import { Link } from "react-router-dom";
 import { Recycle, AlertCircle, Heart } from "lucide-react";
+import ButterflyCanvas from "./ButterflyCanvas";
 import "../styles/footer.css";
 
 export default function Footer() {
+  const footerRef = useRef(null);
+
   return (
-    <footer className="footer">
+    <footer className="footer" ref={footerRef}>
+      <ButterflyCanvas containerRef={footerRef} />
       <div className="container">
         <div className="footer-top">
           {/* Brand Col */}

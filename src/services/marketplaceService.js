@@ -1,7 +1,8 @@
 /**
  * Marketplace Service for EcoLoop Salvaged Components
- * Handles catalog browsing, cart operations, stock reservation, and simulated checkout
+ * Syncs inventory, cart operations, and orders with Supabase
  */
+import { supabase } from "../lib/supabaseClient.js";
 import { getItem, setItem, STORAGE_KEYS } from "./storageService.js";
 import { SAMPLE_COMPONENTS } from "../data/sampleComponents.js";
 
@@ -21,6 +22,44 @@ export function getAllComponents() {
   return initCatalog();
 }
 
+/**
+ * Fetch latest components catalog directly from Supabase
+ */
+export async function fetchComponentsAsync() {
+  try {
+    const { data, error } = await supabase
+      .from("components")
+      .select("*")
+      .order("created_at", { ascending: true });
+
+    if (!error && data && data.length > 0) {
+      const mapped = data.map((c) => ({
+        id: c.id,
+        name: c.name,
+        category: c.category,
+        price: Number(c.price),
+        priceInPaise: c.price_in_paise,
+        originalPrice: c.original_price ? Number(c.original_price) : null,
+        condition: c.condition,
+        quantity: c.quantity,
+        tested: c.tested,
+        warranty: c.warranty,
+        sellerName: c.seller_name,
+        sellerType: c.seller_type,
+        image: c.image,
+        specs: c.specs || {},
+        salvagedFrom: c.salvaged_from,
+        testingNotes: c.testing_notes
+      }));
+      setItem(STORAGE_KEYS.COMPONENTS, mapped);
+      return mapped;
+    }
+  } catch (err) {
+    console.warn("Error fetching Supabase components:", err);
+  }
+  return getAllComponents();
+}
+
 export function getComponentById(id) {
   const components = getAllComponents();
   return components.find((c) => c.id === id) || null;
@@ -37,9 +76,6 @@ export function saveCart(cart) {
 
 /**
  * Add an item to cart with stock validation
- * @param {object} component 
- * @param {number} quantityToAdd 
- * @returns {{ success: boolean, message: string, cart: Array }}
  */
 export function addToCart(component, quantityToAdd = 1) {
   const cart = getCart();
@@ -80,12 +116,6 @@ export function addToCart(component, quantityToAdd = 1) {
   };
 }
 
-/**
- * Update quantity in cart with limit verification
- * @param {string} componentId 
- * @param {number} newQuantity 
- * @returns {Array} Updated cart
- */
 export function updateCartQuantity(componentId, newQuantity) {
   let cart = getCart();
   const itemIndex = cart.findIndex((i) => i.id === componentId);
@@ -116,10 +146,6 @@ export function clearCart() {
   return [];
 }
 
-/**
- * Calculate totals in Rupees and Paise
- * @returns {{ count: number, totalRupees: number, totalPaise: number }}
- */
 export function getCartSummary() {
   const cart = getCart();
   let count = 0;
@@ -139,9 +165,7 @@ export function getCartSummary() {
 }
 
 /**
- * Simulated checkout: records an order and decrements component inventory
- * @param {object} shippingDetails 
- * @returns {{ success: boolean, orderId: string, order: object }}
+ * Checkout order: saves locally and writes to Supabase orders & order_items
  */
 export function checkoutDemoOrder(shippingDetails) {
   const cart = getCart();
@@ -152,7 +176,6 @@ export function checkoutDemoOrder(shippingDetails) {
   const catalog = getAllComponents();
   const summary = getCartSummary();
 
-  // Deduct quantities from catalog stock
   cart.forEach((cartItem) => {
     const catalogItem = catalog.find((c) => c.id === cartItem.id);
     if (catalogItem) {
@@ -161,7 +184,6 @@ export function checkoutDemoOrder(shippingDetails) {
   });
   setItem(STORAGE_KEYS.COMPONENTS, catalog);
 
-  // Generate Demo Order
   const randomSuffix = Math.floor(1000 + Math.random() * 9000);
   const orderId = `ECL-ORD-2026-${randomSuffix}`;
 
@@ -173,23 +195,57 @@ export function checkoutDemoOrder(shippingDetails) {
     totalRupees: summary.totalRupees,
     totalPaise: summary.totalPaise,
     customer: {
-      fullName: shippingDetails.fullName || "Demo Guest",
-      email: shippingDetails.email || "demo@example.com",
+      fullName: shippingDetails.fullName || "Guest Customer",
+      email: shippingDetails.email || "customer@example.com",
       phone: shippingDetails.phone || "9876543210",
-      shippingAddress: shippingDetails.address || "123 Circular Way",
+      shippingAddress: shippingDetails.address || "123 Green Way",
       city: shippingDetails.city || "Bengaluru",
       pincode: shippingDetails.pincode || "560001"
     },
-    paymentMethod: "Simulated Cash on Delivery (Demo)",
-    status: "Processing (Demo Order)",
-    trackingReference: `TRK-ECL-${randomSuffix}`
+    paymentMethod: shippingDetails.paymentMethod || "UPI / Razorpay Test Mode",
+    paymentStatus: "Paid",
+    status: "Processing",
+    trackingNumber: `TRACK-IN-${Math.floor(100000 + Math.random() * 900000)}`
   };
 
   const existingOrders = getItem(STORAGE_KEYS.ORDERS, []);
   setItem(STORAGE_KEYS.ORDERS, [newOrder, ...existingOrders]);
-
-  // Clear cart after checkout
   clearCart();
+
+  // Async Supabase Sync (non-blocking)
+  (async () => {
+    try {
+      const { data } = await supabase.auth.getUser();
+      await supabase.from("orders").insert({
+        id: newOrder.id,
+        user_id: data?.user?.id || null,
+        tracking_number: newOrder.trackingNumber,
+        total_amount: newOrder.totalRupees,
+        shipping_address: newOrder.customer,
+        payment_method: newOrder.paymentMethod,
+        payment_status: newOrder.paymentStatus,
+        status: newOrder.status
+      });
+
+      const itemsToInsert = newOrder.items.map((it) => ({
+        order_id: newOrder.id,
+        component_id: it.id,
+        name: it.name,
+        price: it.price,
+        quantity: it.quantity
+      }));
+      await supabase.from("order_items").insert(itemsToInsert);
+
+      for (const item of cart) {
+        const match = catalog.find((c) => c.id === item.id);
+        if (match) {
+          await supabase.from("components").update({ quantity: match.quantity }).eq("id", item.id);
+        }
+      }
+    } catch (err) {
+      // Non-blocking catch
+    }
+  })();
 
   return {
     success: true,
@@ -208,9 +264,7 @@ export function getOrderById(id) {
 }
 
 /**
- * Add a new component (e.g. from Recycler Dashboard)
- * @param {object} componentData 
- * @returns {object}
+ * Add a new salvaged component listing (used by Recyclers)
  */
 export function addNewComponent(componentData) {
   const catalog = getAllComponents();
@@ -226,7 +280,7 @@ export function addNewComponent(componentData) {
     priceInPaise: price * 100,
     condition: componentData.condition || "Tested - Working",
     quantity: Number(componentData.quantity) || 1,
-    image: componentData.image || "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=600&q=80",
+    image: componentData.image || "/images/pcb.svg",
     sellerName: componentData.sellerName || "Verified Recycler Partner",
     testStatus: componentData.testStatus || "Bench tested for continuity and visual integrity",
     safetyNotes: componentData.safetyNotes || "Handle with standard electronics care."
@@ -234,6 +288,27 @@ export function addNewComponent(componentData) {
 
   const updated = [newComp, ...catalog];
   setItem(STORAGE_KEYS.COMPONENTS, updated);
+
+  (async () => {
+    try {
+      const { data } = await supabase.auth.getUser();
+      await supabase.from("components").insert({
+        id: newComp.id,
+        seller_id: data?.user?.id || null,
+        name: newComp.name,
+        category: newComp.category,
+        price: newComp.price,
+        price_in_paise: newComp.priceInPaise,
+        condition: newComp.condition,
+        quantity: newComp.quantity,
+        seller_name: newComp.sellerName,
+        image: newComp.image,
+        testing_notes: newComp.testStatus
+      });
+    } catch (err) {
+      // Non-blocking catch
+    }
+  })();
+
   return newComp;
 }
-

@@ -30,10 +30,17 @@
 # 1. Install dependencies
 npm install
 
-# 2. Run the Vite development server
+# 2. Configure Supabase environment variables
+cp .env.example .env
+# Add your VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env
+
+# 3. Run the database schema in Supabase SQL Editor
+# Paste and execute supabase/schema.sql
+
+# 4. Run the Vite development server
 npm run dev
 
-# 3. Build for production
+# 5. Build for production
 npm run build
 ```
 
@@ -51,7 +58,7 @@ EcoLoop includes pre-configured demo evaluation profiles accessible via the **Si
 | **Recycler** | `recycler@ecoloop.in` | `demo123` | `/recycler-dashboard` | Facility technician updating intake batches & listing parts |
 | **Admin** | `admin@ecoloop.in` | `demo123` | `/admin-dashboard` | Regulatory auditor inspecting state permits & platform metrics |
 
-> **Security Note**: This application runs in **Frontend Demonstration Mode**. Passwords are never stored in `localStorage` or plain text. In production, this prototype will integrate with a secure Node.js/Express or Firebase backend using bcrypt and HTTP-only JWT cookies.
+> **Backend & Security Note**: EcoLoop uses **Supabase** (PostgreSQL + Auth + Row-Level Security) for authentication, user profiles, pickups, marketplace inventory, orders, and disposal certificates, with automatic `localStorage` fallback for offline/demo evaluation. Passwords are never stored in `localStorage`.
 
 ---
 
@@ -59,10 +66,13 @@ EcoLoop includes pre-configured demo evaluation profiles accessible via the **Si
 
 ```text
 ecoloop/
-├── package.json               # Project dependencies (React 18, Vite, Lucide, jsPDF)
+├── .env.example               # Environment variable template for Supabase keys
+├── package.json               # Project dependencies (React 18, Vite, Supabase, Lucide, jsPDF)
 ├── vite.config.js             # Vite configuration with React plugin
 ├── index.html                 # HTML entry point with Manrope typography
 ├── README.md                  # Comprehensive documentation and project guide
+├── supabase/
+│   └── schema.sql             # PostgreSQL schema, RLS policies, triggers & seed data
 ├── public/
 │   └── images/                # Static assets & illustrations
 └── src/
@@ -70,7 +80,10 @@ ecoloop/
     ├── App.jsx                # Router configuration & route guards
     ├── App.css                # App-level wrapper & top demo announcement bar
     ├── index.css              # Design tokens, CSS variables, and typography reset
+    ├── lib/
+    │   └── supabaseClient.js  # Configured Supabase JS client
     ├── components/
+    │   ├── ButterflyCanvas.jsx # Interactive pointer-following footer butterflies
     │   ├── Navbar.jsx         # Sticky navigation with mobile drawer & cart counter
     │   ├── Footer.jsx         # Footer with green mission & academic disclaimers
     │   ├── PageContainer.jsx  # Reusable centered container layout
@@ -183,12 +196,12 @@ ecoloop/
 
 ---
 
-## ⚠️ 7. Limitations & Academic Project Scope
+## ⚠️ 7. Backend Architecture & Scope
 
-1. **Simulated AI Inference**: The computer vision model in `mockAIService.js` simulates neural network latency and classification heuristics for frontend demonstration. A production backend would connect to a TensorFlow/PyTorch or Google Cloud Vision API endpoint.
-2. **Local Demo Persistence**: All pickups, cart items, checklist states, and orders persist in the browser's `localStorage`. No external database (MongoDB/PostgreSQL) is connected.
-3. **Demo Role Authentication**: Client-side route guards demonstrate role-based workflows for Customer, Recycler, and Admin. Production deployment requires server-side RBAC and cryptographically signed session tokens.
-4. **Mock Certificates & Dispatches**: In-app certificates and vehicle pickup assignments are academic simulations designed to model compliance with India's **E-Waste (Management) Rules, 2022**.
+1. **Supabase PostgreSQL & RLS (`supabase/schema.sql`)**: Stores `profiles`, `pickups`, `components`, `orders`, `order_items`, and `certificates` with Row-Level Security policies enforcing role-based access (`Customer`, `Recycler`, `Admin`) and an automatic `on_auth_user_created` profile trigger.
+2. **Supabase Authentication (`src/hooks/useAuth.js`)**: Supports real email/password sign-up and sign-in via Supabase Auth, optional email confirmation handling, and 1-click demo evaluation shortcuts.
+3. **Offline/Demo Resilience**: Services (`pickupService.js`, `marketplaceService.js`, `certificateService.js`) sync with Supabase while maintaining `localStorage` caching so the app remains responsive even without network connectivity.
+4. **Simulated AI Inference**: The computer vision model in `mockAIService.js` simulates neural network latency and classification heuristics for frontend demonstration. A production AI pipeline can connect to a Vision API endpoint.
 
 ---
 

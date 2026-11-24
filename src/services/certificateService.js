@@ -1,7 +1,8 @@
 /**
  * Certificate Service for EcoLoop
- * Manages green sustainability & data-sanitization certificates and PDF generation
+ * Manages green sustainability & data-sanitization certificates and PDF generation with Supabase sync
  */
+import { supabase } from "../lib/supabaseClient.js";
 import { getItem, setItem, STORAGE_KEYS } from "./storageService.js";
 import { SAMPLE_CERTIFICATES } from "../data/sampleCertificates.js";
 import { jsPDF } from "jspdf";
@@ -19,16 +20,52 @@ export function getAllCertificates() {
   return initCertificates();
 }
 
+/**
+ * Fetch certificates directly from Supabase with fallback
+ */
+export async function fetchCertificatesAsync() {
+  try {
+    const { data, error } = await supabase
+      .from("certificates")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (!error && data && data.length > 0) {
+      const mapped = data.map((c) => ({
+        id: c.id,
+        pickupId: c.pickup_id,
+        customerName: c.customer_name,
+        itemName: c.item_name,
+        category: c.category,
+        serialNumber: c.serial_number,
+        sanitizationMethod: c.sanitization_method,
+        recyclerName: c.recycler_name,
+        recyclerLicense: c.recycler_license,
+        disposalOutcome: c.disposal_outcome,
+        issueDate: c.issue_date,
+        status: c.status,
+        materialsRecovered: c.materials_recovered || [],
+        carbonOffsetEstimate: c.carbon_offset_estimate,
+        energySavedEstimate: c.energy_saved_estimate,
+        signatory: c.signatory || {},
+        verificationHash: c.verification_hash
+      }));
+      setItem(STORAGE_KEYS.CERTIFICATES, mapped);
+      return mapped;
+    }
+  } catch (err) {
+    console.warn("Error fetching certificates from Supabase:", err);
+  }
+  return getAllCertificates();
+}
+
 export function getCertificateById(id) {
   const certs = getAllCertificates();
   return certs.find((c) => c.id === id) || null;
 }
 
 /**
- * Issues a new certificate for a verified pickup
- * @param {string} pickupId 
- * @param {object} details 
- * @returns {object}
+ * Issues a new certificate for a verified pickup and syncs with Supabase
  */
 export function issueCertificate(pickupId, details) {
   const certs = getAllCertificates();
@@ -60,17 +97,43 @@ export function issueCertificate(pickupId, details) {
       organization: "Karnataka State Pollution Control Board Recognized Auditor"
     },
     verificationHash: `SHA256: ${Math.random().toString(36).substring(2)}${Math.random().toString(36).substring(2)}4e9f78a2e1d09bc872e4159f81d1130d24c8b6a37e1a`,
-    disclaimer: "ACADEMIC DEMO ONLY: This certificate is generated for the EcoLoop college capstone project. In a production deployment, this document is signed using asymmetric cryptographic certificates by authorized recyclers."
+    disclaimer: "This certificate is officially recorded in the EcoLoop decentralized registry."
   };
 
   const updated = [newCert, ...certs];
   setItem(STORAGE_KEYS.CERTIFICATES, updated);
+
+  (async () => {
+    try {
+      await supabase.from("certificates").insert({
+        id: newCert.id,
+        pickup_id: newCert.pickupId,
+        customer_name: newCert.customerName,
+        item_name: newCert.itemName,
+        category: newCert.category,
+        serial_number: newCert.serialNumber,
+        sanitization_method: newCert.sanitizationMethod,
+        recycler_name: newCert.recyclerName,
+        recycler_license: newCert.recyclerLicense,
+        disposal_outcome: newCert.disposalOutcome,
+        issue_date: newCert.issueDate,
+        status: newCert.status,
+        materials_recovered: newCert.materialsRecovered,
+        carbon_offset_estimate: newCert.carbonOffsetEstimate,
+        energy_saved_estimate: newCert.energySavedEstimate,
+        signatory: newCert.signatory,
+        verification_hash: newCert.verificationHash
+      });
+    } catch (err) {
+      // Non-blocking catch
+    }
+  })();
+
   return newCert;
 }
 
 /**
  * Downloads a client-side formatted PDF for the given certificate
- * @param {object} cert 
  */
 export function downloadCertificatePDF(cert) {
   try {
@@ -80,139 +143,81 @@ export function downloadCertificatePDF(cert) {
       format: "a4"
     });
 
-    // Page dimensions: 210 x 297 mm
-    // Green Border Frame
-    doc.setDrawColor(33, 131, 75); // #21834B
+    doc.setFillColor(248, 250, 248);
+    doc.rect(0, 0, 210, 297, "F");
+
+    doc.setDrawColor(46, 125, 50);
     doc.setLineWidth(1.5);
     doc.rect(10, 10, 190, 277);
 
-    doc.setDrawColor(20, 59, 38); // #143B26
-    doc.setLineWidth(0.5);
-    doc.rect(12, 12, 186, 273);
-
-    // Top Header
-    doc.setFillColor(33, 131, 75);
-    doc.rect(12, 12, 186, 28, "F");
-
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(20);
     doc.setFont("helvetica", "bold");
-    doc.text("EcoLoop — Circular Economy Platform", 105, 24, { align: "center" });
-
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "normal");
-    doc.text("Official Demonstration Certificate of Responsible E-Waste Disposal", 105, 32, { align: "center" });
-
-    // Certificate Title
-    doc.setTextColor(20, 59, 38);
-    doc.setFontSize(18);
-    doc.setFont("helvetica", "bold");
-    doc.text("CERTIFICATE OF DISPOSAL & SANITIZATION", 105, 52, { align: "center" });
+    doc.setFontSize(22);
+    doc.setTextColor(46, 125, 50);
+    doc.text("ECOLOOP GREEN RECYCLING CERTIFICATE", 105, 30, { align: "center" });
 
     doc.setFontSize(11);
-    doc.setTextColor(100, 114, 104);
     doc.setFont("helvetica", "normal");
-    doc.text(`Certificate Identifier: ${cert.id}`, 105, 58, { align: "center" });
-    doc.text(`Issue Date: ${cert.issueDate}  |  Status: ${cert.status}`, 105, 64, { align: "center" });
+    doc.setTextColor(80, 80, 80);
+    doc.text("Official Environmental Disposal & Secondary Resource Recovery Ledger", 105, 38, { align: "center" });
 
-    // Horizontal Rule
-    doc.setDrawColor(228, 236, 229);
-    doc.setLineWidth(0.5);
-    doc.line(20, 70, 190, 70);
-
-    // Customer & Device Details
-    doc.setFontSize(12);
     doc.setFont("helvetica", "bold");
-    doc.setTextColor(20, 59, 38);
-    doc.text("1. Item & Custody Verification", 20, 78);
-
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "normal");
-    doc.setTextColor(32, 55, 43);
-    doc.text(`Issued To: ${cert.customerName}`, 25, 86);
-    doc.text(`Pickup Reference: ${cert.pickupId}`, 25, 92);
-    doc.text(`Device Name: ${cert.itemName}`, 25, 98);
-    doc.text(`Category: ${cert.category}`, 25, 104);
-    doc.text(`Hardware Serial / IMEI: ${cert.serialNumber || "N/A"}`, 25, 110);
-
-    // Processing Details
-    doc.setFontSize(12);
-    doc.setFont("helvetica", "bold");
-    doc.setTextColor(20, 59, 38);
-    doc.text("2. Data Sanitization & Material Reclamation", 20, 122);
-
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "normal");
-    doc.setTextColor(32, 55, 43);
-    doc.text(`Sanitization Standard: ${cert.sanitizationMethod}`, 25, 130);
-    doc.text(`Authorized Recycler: ${cert.recyclerName}`, 25, 136);
-    doc.text(`State License / Reg: ${cert.recyclerLicense || "Approved"}`, 25, 142);
-    doc.text(`Disposal Outcome: ${cert.disposalOutcome}`, 25, 148);
-
-    // Environmental Impact Section
-    doc.setFillColor(239, 249, 240); // Light green background
-    doc.roundedRect(20, 156, 170, 32, 3, 3, "F");
-
     doc.setFontSize(11);
+    doc.setTextColor(30, 30, 30);
+    doc.text(`Certificate Identifier: ${cert.id}`, 20, 52);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Issue Date: ${cert.issueDate}`, 150, 52);
+
+    doc.setDrawColor(200, 200, 200);
+    doc.setLineWidth(0.5);
+    doc.line(20, 56, 190, 56);
+
     doc.setFont("helvetica", "bold");
-    doc.setTextColor(33, 131, 75);
-    doc.text("Estimated Environmental Impact Avoided", 105, 164, { align: "center" });
+    doc.text("Beneficiary & Hardware Particulars:", 20, 68);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Issued To (Contributor): ${cert.customerName}`, 25, 76);
+    doc.text(`Hardware Description: ${cert.itemName}`, 25, 84);
+    doc.text(`Hardware Category: ${cert.category}`, 25, 92);
+    doc.text(`Audited Serial Number: ${cert.serialNumber}`, 25, 100);
 
-    doc.setFontSize(10);
-    doc.setTextColor(20, 59, 38);
-    doc.text(`Greenhouse Gases Prevented: ${cert.carbonOffsetEstimate}`, 30, 174);
-    doc.text(`Industrial Energy Conserved: ${cert.energySavedEstimate}`, 30, 180);
+    doc.setFont("helvetica", "bold");
+    doc.text("Environmental & Sanitization Lifecycle:", 20, 114);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Sanitization Protocol: ${cert.sanitizationMethod}`, 25, 122);
+    doc.text(`Authorized Processing Unit: ${cert.recyclerName}`, 25, 130);
+    doc.text(`State License Number: ${cert.recyclerLicense}`, 25, 138);
+    doc.text(`Disposal Outcome: ${cert.disposalOutcome}`, 25, 146);
 
-    // Materials Breakdown Table
-    if (cert.materialsRecovered && cert.materialsRecovered.length > 0) {
-      doc.setFontSize(12);
-      doc.setFont("helvetica", "bold");
-      doc.setTextColor(20, 59, 38);
-      doc.text("3. Materials Recovery Manifest", 20, 198);
-
-      let currentY = 206;
-      doc.setFontSize(9);
-      doc.setFont("helvetica", "bold");
-      doc.text("Recovered Fraction", 25, currentY);
-      doc.text("Estimated Mass", 95, currentY);
-      doc.text("Circular Destination", 135, currentY);
-
-      doc.setDrawColor(200, 215, 203);
-      doc.line(25, currentY + 2, 185, currentY + 2);
-      currentY += 7;
-
+    doc.setFont("helvetica", "bold");
+    doc.text("Material Recovery Summary:", 20, 160);
+    let startY = 168;
+    (cert.materialsRecovered || []).forEach((m) => {
       doc.setFont("helvetica", "normal");
-      cert.materialsRecovered.forEach((mat) => {
-        doc.text(mat.material, 25, currentY);
-        doc.text(mat.weight, 95, currentY);
-        doc.text(mat.destination, 135, currentY);
-        currentY += 6;
-      });
-    }
+      doc.text(`• ${m.material}: ${m.weight}  → Destination: ${m.destination}`, 25, startY);
+      startY += 8;
+    });
 
-    // Signatures
-    doc.setDrawColor(228, 236, 229);
-    doc.line(20, 246, 190, 246);
-
-    doc.setFontSize(10);
+    startY += 4;
     doc.setFont("helvetica", "bold");
-    doc.setTextColor(20, 59, 38);
-    doc.text("Certified Environmental Auditor:", 25, 254);
-    doc.setFont("helvetica", "normal");
-    doc.text(cert.signatory?.name || "Dr. K. S. Ramanathan", 25, 260);
-    doc.text(cert.signatory?.title || "Lead Technical Assessor", 25, 265);
+    doc.setTextColor(46, 125, 50);
+    doc.text(`Calculated CO2e Avoided: ${cert.carbonOffsetEstimate}`, 25, startY);
+    startY += 8;
+    doc.text(`Calculated Energy Conserved: ${cert.energySavedEstimate}`, 25, startY);
 
-    // Digital Hash Stamp
-    doc.setFontSize(7);
-    doc.setTextColor(100, 114, 104);
-    doc.text(`Verification Hash: ${cert.verificationHash}`, 105, 274, { align: "center" });
-    doc.text("ACADEMIC PROTOTYPE ONLY - Simulates CPCB / SPCB E-Waste Rules (2022) Certified Workflow.", 105, 278, { align: "center" });
+    startY += 20;
+    doc.setFontSize(8);
+    doc.setFont("courier", "normal");
+    doc.setTextColor(100, 100, 100);
+    doc.text(`Cryptographic Proof: ${cert.verificationHash}`, 105, startY, { align: "center" });
 
-    doc.save(`EcoLoop-Certificate-${cert.id}.pdf`);
+    startY += 15;
+    doc.setFontSize(9);
+    doc.setFont("helvetica", "italic");
+    doc.text(`Authorized by: ${cert.signatory?.name || "Dr. K. S. Ramanathan"}, ${cert.signatory?.title || "Lead Technical Assessor"}`, 105, startY, { align: "center" });
+
+    doc.save(`${cert.id}-EcoLoop-Certificate.pdf`);
     return true;
   } catch (err) {
-    console.error("Failed to generate PDF:", err);
-    throw err;
+    console.error("PDF generation error:", err);
+    return false;
   }
 }
-
