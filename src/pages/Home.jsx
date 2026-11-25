@@ -336,13 +336,11 @@ export default function Home() {
               </Link>
               <Link
                 to="/scan"
-                className="btn btn-primary btn-lg"
+                className="btn btn-secondary btn-lg"
                 style={{
-                  background: "#D9F36A",
-                  border: "1px solid #C5E85B",
-                  color: "#123B2A",
-                  fontWeight: 700,
-                  boxShadow: "0 5px 18px rgba(217, 243, 106, 0.2)",
+                  backgroundColor: "#ffffff",
+                  color: "#143B26",
+                  border: "1px solid #ffffff",
                 }}
               >
                 <ScanLine size={18} />
