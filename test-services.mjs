@@ -53,6 +53,11 @@ async function runAllTests() {
   assert(isValidEmail("test@ecoloop.in") === true, "Valid email format");
   assert(isValidEmail("invalid-email") === false, "Invalid email format");
 
+  // Use tomorrow's date to guarantee future date
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const futureDateStr = tomorrow.toISOString().split("T")[0];
+
   const validForm = {
     itemName: "Old Dell Laptop",
     category: "Laptop",
@@ -64,7 +69,7 @@ async function runAllTests() {
     address: "123 Green Way, Koramangala",
     city: "Bengaluru",
     pincode: "560034",
-    preferredDate: "2026-11-01",
+    preferredDate: futureDateStr,
     timeSlot: "10:00 AM - 01:00 PM"
   };
   assert(validatePickupForm(validForm).isValid === true, "validatePickupForm passes valid form");
