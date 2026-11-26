@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, Suspense, lazy } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { AuthProvider } from "./hooks/useAuth";
 
@@ -7,27 +7,27 @@ import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import ProtectedRoute from "./components/ProtectedRoute";
 import CircuitGlow from "./components/CircuitGlow";
+import LoadingSpinner from "./components/LoadingSpinner";
 
-// Pages
+// Pages (Home eager for fast initial paint; secondary routes lazy-loaded)
 import Home from "./pages/Home";
-import AIScan from "./pages/AIScan";
-import Pickup from "./pages/Pickup";
-import MyPickups from "./pages/MyPickups";
-import DataWipe from "./pages/DataWipe";
-import Marketplace from "./pages/Marketplace";
-import ComponentDetails from "./pages/ComponentDetails";
-import Cart from "./pages/Cart";
-import Orders from "./pages/Orders";
-import Certificates from "./pages/Certificates";
-import CertificateDetails from "./pages/CertificateDetails";
-import Login from "./pages/Login";
-import Signup from "./pages/Signup";
-import Dashboard from "./pages/Dashboard";
-import RecyclerDashboard from "./pages/RecyclerDashboard";
-import AdminDashboard from "./pages/AdminDashboard";
-import NotFound from "./pages/NotFound";
+const AIScan = lazy(() => import("./pages/AIScan"));
+const Pickup = lazy(() => import("./pages/Pickup"));
+const MyPickups = lazy(() => import("./pages/MyPickups"));
+const DataWipe = lazy(() => import("./pages/DataWipe"));
+const Marketplace = lazy(() => import("./pages/Marketplace"));
+const ComponentDetails = lazy(() => import("./pages/ComponentDetails"));
+const Cart = lazy(() => import("./pages/Cart"));
+const Orders = lazy(() => import("./pages/Orders"));
+const Certificates = lazy(() => import("./pages/Certificates"));
+const CertificateDetails = lazy(() => import("./pages/CertificateDetails"));
+const Login = lazy(() => import("./pages/Login"));
+const Signup = lazy(() => import("./pages/Signup"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const RecyclerDashboard = lazy(() => import("./pages/RecyclerDashboard"));
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
-import { Sparkles } from "lucide-react";
 import "./App.css";
 
 // Helper component to scroll window to top on route navigation
@@ -52,7 +52,8 @@ export default function App() {
           <Navbar />
 
           <div className="main-content">
-            <Routes>
+            <Suspense fallback={<LoadingSpinner />}>
+              <Routes>
               {/* Public Routes */}
               <Route path="/" element={<Home />} />
               <Route path="/scan" element={<AIScan />} />
@@ -96,7 +97,8 @@ export default function App() {
 
               {/* 404 Route */}
               <Route path="*" element={<NotFound />} />
-            </Routes>
+              </Routes>
+            </Suspense>
           </div>
 
           <Footer />

@@ -21,7 +21,10 @@ import { useAuth } from "../hooks/useAuth";
 import { getAllPickups, resetPickups } from "../services/pickupService";
 import { getAllCertificates } from "../services/certificateService";
 import { getAllComponents } from "../services/marketplaceService";
+import { getItem, setItem, removeItem, STORAGE_KEYS } from "../services/storageService";
 import "../styles/dashboard.css";
+
+const APPLICATIONS_STORAGE_KEY = "ecoloop_recycler_applications";
 
 const SAMPLE_RECYCLER_APPLICATIONS = [
   {
@@ -47,7 +50,9 @@ export default function AdminDashboard() {
   const [pickups, setPickups] = useState([]);
   const [certificates, setCertificates] = useState([]);
   const [components, setComponents] = useState([]);
-  const [applications, setApplications] = useState(SAMPLE_RECYCLER_APPLICATIONS);
+  const [applications, setApplications] = useState(() =>
+    getItem(APPLICATIONS_STORAGE_KEY, SAMPLE_RECYCLER_APPLICATIONS)
+  );
   const [actionAlert, setActionAlert] = useState(null);
 
   const loadData = () => {
@@ -61,23 +66,37 @@ export default function AdminDashboard() {
   }, []);
 
   const handleApproveApp = (appId) => {
-    setApplications((prev) =>
-      prev.map((app) => (app.id === appId ? { ...app, status: "Approved" } : app))
-    );
+    setApplications((prev) => {
+      const updated = prev.map((app) => (app.id === appId ? { ...app, status: "Approved" } : app));
+      setItem(APPLICATIONS_STORAGE_KEY, updated);
+      return updated;
+    });
     setActionAlert(`Facility Application ${appId} approved for state e-waste intake.`);
     setTimeout(() => setActionAlert(null), 3500);
   };
 
   const handleRejectApp = (appId) => {
-    setApplications((prev) =>
-      prev.map((app) => (app.id === appId ? { ...app, status: "Rejected" } : app))
-    );
+    setApplications((prev) => {
+      const updated = prev.map((app) => (app.id === appId ? { ...app, status: "Rejected" } : app));
+      setItem(APPLICATIONS_STORAGE_KEY, updated);
+      return updated;
+    });
     setActionAlert(`Application ${appId} rejected.`);
     setTimeout(() => setActionAlert(null), 3500);
   };
 
   const handleResetAll = () => {
     resetPickups();
+    removeItem(STORAGE_KEYS.CART);
+    removeItem(STORAGE_KEYS.ORDERS);
+    removeItem(STORAGE_KEYS.COMPONENTS);
+    removeItem(STORAGE_KEYS.CERTIFICATES);
+    removeItem(STORAGE_KEYS.DATA_WIPE);
+    setItem(APPLICATIONS_STORAGE_KEY, SAMPLE_RECYCLER_APPLICATIONS);
+    setApplications(SAMPLE_RECYCLER_APPLICATIONS);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("ecoloop-cart-updated"));
+    }
     loadData();
     setActionAlert("All demonstration data has been re-seeded.");
     setTimeout(() => setActionAlert(null), 3500);
@@ -102,7 +121,7 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <button onClick={handleResetAll} className="btn btn-outline btn-sm" style={{ borderColor: "rgba(255,255,255,0.4)", color: "#10df10" }}>
+        <button onClick={handleResetAll} className="btn btn-outline btn-sm" style={{ borderColor: "rgba(255,255,255,0.4)", color: "#ffffff" }}>
           <RotateCcw size={15} />
           <span>Reset All Demo Data</span>
         </button>

@@ -41,17 +41,15 @@ export default function CertificateDetails() {
     );
   }
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
     setDownloading(true);
-    setTimeout(() => {
-      try {
-        downloadCertificatePDF(cert);
-      } catch (err) {
-        console.error("PDF download failed:", err);
-      } finally {
-        setDownloading(false);
-      }
-    }, 400);
+    try {
+      await downloadCertificatePDF(cert);
+    } catch (err) {
+      console.error("PDF download failed:", err);
+    } finally {
+      setDownloading(false);
+    }
   };
 
   return (

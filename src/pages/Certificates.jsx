@@ -24,17 +24,15 @@ export default function Certificates() {
     setCertificates(getAllCertificates());
   }, []);
 
-  const handleDownload = (cert) => {
+  const handleDownload = async (cert) => {
     setDownloadingId(cert.id);
-    setTimeout(() => {
-      try {
-        downloadCertificatePDF(cert);
-      } catch (err) {
-        console.error("PDF download failed:", err);
-      } finally {
-        setDownloadingId(null);
-      }
-    }, 400);
+    try {
+      await downloadCertificatePDF(cert);
+    } catch (err) {
+      console.error("PDF download failed:", err);
+    } finally {
+      setDownloadingId(null);
+    }
   };
 
   return (

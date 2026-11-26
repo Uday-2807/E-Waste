@@ -82,12 +82,25 @@ export default function RecyclerDashboard() {
   // Submit new salvaged component listing
   const handleCreateListing = (e) => {
     e.preventDefault();
-    if (!newComponentForm.name.trim() || !newComponentForm.price) return;
+    const parsedPrice = Number(newComponentForm.price);
+    const parsedQuantity = Number(newComponentForm.quantity);
+    if (
+      !newComponentForm.name.trim() ||
+      !newComponentForm.description.trim() ||
+      !Number.isFinite(parsedPrice) ||
+      parsedPrice < 10 ||
+      !Number.isFinite(parsedQuantity) ||
+      parsedQuantity < 1 ||
+      parsedQuantity > 100
+    ) {
+      return;
+    }
 
     addNewComponent({
       ...newComponentForm,
       sellerName: user?.name || "GreenTech Salvage Hub",
-      price: Number(newComponentForm.price)
+      price: parsedPrice,
+      quantity: parsedQuantity
     });
 
     setIsListingModalOpen(false);
@@ -228,16 +241,16 @@ export default function RecyclerDashboard() {
         maxWidth="600px"
         footer={
           <>
-            <button onClick={() => setIsListingModalOpen(false)} className="btn btn-outline btn-sm">
+            <button type="button" onClick={() => setIsListingModalOpen(false)} className="btn btn-outline btn-sm">
               Cancel
             </button>
-            <button onClick={handleCreateListing} className="btn btn-primary btn-sm">
+            <button type="submit" form="listing-form" className="btn btn-primary btn-sm">
               Publish Listing
             </button>
           </>
         }
       >
-        <form onSubmit={handleCreateListing} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+        <form id="listing-form" onSubmit={handleCreateListing} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
           <div className="form-group">
             <label className="form-label">Component Name *</label>
             <input

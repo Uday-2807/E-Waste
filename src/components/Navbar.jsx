@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   Recycle,
@@ -24,9 +24,10 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [cartCount, setCartCount] = useState(0);
+  const userMenuRef = useRef(null);
   const navigate = useNavigate();
 
-  // Update cart count on mount and listen to window storage event
+  // Update cart count on mount and listen to same-tab & cross-tab cart updates
   useEffect(() => {
     function updateCount() {
       const summary = getCartSummary();
@@ -35,13 +36,36 @@ export default function Navbar() {
     updateCount();
 
     window.addEventListener("storage", updateCount);
-    // Poll briefly to catch same-tab cart changes
-    const interval = setInterval(updateCount, 1000);
+    window.addEventListener("ecoloop-cart-updated", updateCount);
     return () => {
       window.removeEventListener("storage", updateCount);
-      clearInterval(interval);
+      window.removeEventListener("ecoloop-cart-updated", updateCount);
     };
   }, []);
+
+  // Close user menu dropdown when clicking outside or pressing Escape
+  useEffect(() => {
+    if (!dropdownOpen) return;
+
+    function handlePointerDown(e) {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
+        setDropdownOpen(false);
+      }
+    }
+
+    function handleKeyDown(e) {
+      if (e.key === "Escape") {
+        setDropdownOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [dropdownOpen]);
 
   const handleLogout = () => {
     logout();
@@ -103,7 +127,7 @@ export default function Navbar() {
             </Link>
 
             {isAuthenticated ? (
-              <div className="user-menu-wrapper">
+              <div className="user-menu-wrapper" ref={userMenuRef}>
                 <button
                   onClick={() => setDropdownOpen(!dropdownOpen)}
                   className="user-profile-btn"
