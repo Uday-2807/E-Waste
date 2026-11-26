@@ -6,7 +6,6 @@ import {
   ShieldCheck,
   FileCheck2,
   ShoppingBag,
-  Sparkles,
   ArrowRight,
   CheckCircle2,
   Cpu,
@@ -31,10 +30,6 @@ export default function Home() {
         <div className="container">
           <div className="hero-grid">
             <div className="hero-content">
-              <div className="hero-badge">
-                <Sparkles size={14} />
-                <span>Student Academic Project &bull; Circular Economy</span>
-              </div>
               <h1 className="hero-title">
                 Your old electronics. <span>A greener future.</span>
               </h1>
