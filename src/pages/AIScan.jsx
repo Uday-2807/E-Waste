@@ -27,6 +27,8 @@ export default function AIScan() {
   const [scanResult, setScanResult] = useState(null);
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [uploadError, setUploadError] = useState(null);
 
   // Editable fields after prediction
   const [itemName, setItemName] = useState("");
@@ -47,11 +49,21 @@ export default function AIScan() {
     };
   }, [imagePreviewUrl]);
 
-  // Handle file input selection
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
+  // Shared file processor for file picker and drag-and-drop
+  const processImageFile = (file) => {
     if (!file) return;
 
+    const isImage =
+      file.type.startsWith("image/") ||
+      /\.(jpe?g|png|webp|gif|bmp)$/i.test(file.name || "");
+
+    if (!isImage) {
+      setUploadError("Please upload a valid image file (JPG, PNG, or WEBP).");
+      return;
+    }
+
+    setUploadError(null);
+    setCameraError(null);
     stopCamera();
     if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
 
@@ -62,6 +74,45 @@ export default function AIScan() {
 
     // Auto-trigger analysis
     runScanAnalysis(file);
+  };
+
+  // Handle file input selection
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    processImageFile(file);
+    e.target.value = "";
+  };
+
+  // Handle drag-and-drop events on the dropzone
+  const handleDragEnter = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.dataTransfer) {
+      e.dataTransfer.dropEffect = "copy";
+    }
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.currentTarget.contains(e.relatedTarget)) {
+      setIsDragging(false);
+    }
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    const file = e.dataTransfer?.files?.[0];
+    processImageFile(file);
   };
 
   // Run AI analysis
@@ -153,6 +204,7 @@ export default function AIScan() {
     setSelectedFile(null);
     setImagePreviewUrl(null);
     setScanResult(null);
+    setUploadError(null);
     setItemName("");
   };
 
@@ -215,11 +267,11 @@ export default function AIScan() {
             )}
           </div>
 
-          {/* Camera Error Message */}
-          {cameraError && (
+          {/* Camera / Upload Error Message */}
+          {(cameraError || uploadError) && (
             <div className="ai-safety-disclaimer" style={{ backgroundColor: "#FEE2E2", borderColor: "#F87171", color: "#991B1B" }}>
               <AlertTriangle size={18} style={{ flexShrink: 0 }} />
-              <div>{cameraError}</div>
+              <div>{cameraError || uploadError}</div>
             </div>
           )}
 
@@ -257,14 +309,28 @@ export default function AIScan() {
           {/* Upload Dropzone if no preview and camera is off */}
           {!imagePreviewUrl && !cameraActive && (
             <div
-              className="upload-dropzone"
+              className={`upload-dropzone ${isDragging ? "dragging" : ""}`}
+              role="button"
+              tabIndex={0}
               onClick={() => document.getElementById("file-upload-input")?.click()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  document.getElementById("file-upload-input")?.click();
+                }
+              }}
+              onDragEnter={handleDragEnter}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
             >
               <div className="dropzone-icon">
                 <ScanLine size={30} />
               </div>
               <div>
-                <div className="dropzone-title">Click to upload or drag an image here</div>
+                <div className="dropzone-title">
+                  {isDragging ? "Drop device image to scan" : "Click to upload or drag an image here"}
+                </div>
                 <div className="dropzone-subtitle">Supports JPG, PNG, WEBP of laptops, phones, cables, and components</div>
               </div>
               <span className="badge-demo">
