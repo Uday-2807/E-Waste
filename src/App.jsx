@@ -6,6 +6,7 @@ import { AuthProvider } from "./hooks/useAuth";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import ProtectedRoute from "./components/ProtectedRoute";
+import CircuitGlow from "./components/CircuitGlow";
 
 // Pages
 import Home from "./pages/Home";
@@ -44,6 +45,7 @@ export default function App() {
       <AuthProvider>
         <ScrollToTop />
         <div className="app-layout">
+          <CircuitGlow />
           {/* Top Demo Bar */}
           
 

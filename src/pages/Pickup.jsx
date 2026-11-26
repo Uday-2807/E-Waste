@@ -53,6 +53,7 @@ export default function Pickup() {
   const [createdPickup, setCreatedPickup] = useState(null);
   const [wasPrefilled, setWasPrefilled] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
+  const [submitError, setSubmitError] = useState("");
 
   // Fields belonging to each step
   const stepFields = [
@@ -69,7 +70,7 @@ export default function Pickup() {
     "Schedule",
   ];
 
-  // Load prefill from route state or sessionStorage
+  // Load prefill from route state or sessionStorage (runs once)
   useEffect(() => {
     let prefill = scannedState;
 
@@ -92,8 +93,10 @@ export default function Pickup() {
 
       setWasPrefilled(true);
     }
+  }, []);
 
-    // Auto-fill customer details if logged in
+  // Auto-fill customer details if logged in
+  useEffect(() => {
     if (user) {
       setFormData((prev) => ({
         ...prev,
@@ -101,7 +104,7 @@ export default function Pickup() {
         email: prev.email || user.email || "",
       }));
     }
-  }, [scannedState, user]);
+  }, [user]);
 
   // Handle form input changes
   const handleChange = (e) => {
@@ -167,7 +170,10 @@ export default function Pickup() {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (currentStep !== 3) return;
+    if (currentStep !== 3) {
+      handleNext();
+      return;
+    }
 
     const validation = validatePickupForm(formData);
 
@@ -191,6 +197,7 @@ export default function Pickup() {
       return;
     }
 
+    setSubmitError("");
     setIsSubmitting(true);
 
     setTimeout(() => {
@@ -206,6 +213,7 @@ export default function Pickup() {
         }
       } catch (err) {
         console.error("Pickup submission error:", err);
+        setSubmitError("Something went wrong. Please try again.");
       } finally {
         setIsSubmitting(false);
       }
@@ -426,10 +434,6 @@ export default function Pickup() {
           <div className="pickup-stepper">
             <div className="pickup-stepper-heading">
               <strong>Step {currentStep + 1} of 4</strong>
-
-              <span>
-                {Math.round(((currentStep + 1) / 4) * 100)}% completed
-              </span>
             </div>
 
             <div className="pickup-stepper-track">
@@ -635,6 +639,7 @@ export default function Pickup() {
                   <input
                     id="fullName"
                     name="fullName"
+                    autoComplete="name"
                     type="text"
                     value={formData.fullName}
                     onChange={handleChange}
@@ -661,6 +666,7 @@ export default function Pickup() {
                     id="phone"
                     name="phone"
                     type="tel"
+                    autoComplete="tel"
                     value={formData.phone}
                     onChange={handleChange}
                     placeholder="10-digit mobile number"
@@ -686,6 +692,7 @@ export default function Pickup() {
                     id="email"
                     name="email"
                     type="email"
+                    autoComplete="email"
                     value={formData.email}
                     onChange={handleChange}
                     placeholder="you@example.com"
@@ -740,6 +747,7 @@ export default function Pickup() {
                   <input
                     id="address"
                     name="address"
+                    autoComplete="street-address"
                     type="text"
                     value={formData.address}
                     onChange={handleChange}
@@ -789,6 +797,8 @@ export default function Pickup() {
                     name="pincode"
                     type="text"
                     maxLength={6}
+                    inputMode="numeric"
+                    autoComplete="postal-code"
                     value={formData.pincode}
                     onChange={handleChange}
                     placeholder="e.g. 560038"
@@ -922,6 +932,10 @@ export default function Pickup() {
                   </span>
                 </button>
               </div>
+
+              {submitError && (
+                <p className="form-error-msg">{submitError}</p>
+              )}
 
               <p
                 style={{
