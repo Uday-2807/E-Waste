@@ -1,387 +1,355 @@
-
-/**
- * Certificate Service for EcoLoop
- * Generates certificates for verified pickups and stores them in Supabase.
- */
-
 import { supabase } from "../lib/supabaseClient.js";
-import { getItem, setItem, STORAGE_KEYS } from "./storageService.js";
+import { jsPDF } from "jspdf";
 
-/* --------------------------------
-   Helpers
---------------------------------- */
+function mapCertificate(row) {
+  if (!row) return null;
 
-function getCachedCertificates() {
-  const certificates = getItem(STORAGE_KEYS.CERTIFICATES, []);
-  return Array.isArray(certificates) ? certificates : [];
-}
-
-function mapCertificate(c) {
   return {
-    id: c.id,
-    pickupId: c.pickup_id,
-    customerName: c.customer_name,
-    itemName: c.item_name,
-    category: c.category,
-    serialNumber: c.serial_number,
-    sanitizationMethod: c.sanitization_method,
-    recyclerName: c.recycler_name,
-    recyclerLicense: c.recycler_license,
-    disposalOutcome: c.disposal_outcome,
-    issueDate: c.issue_date,
-    status: c.status,
-    materialsRecovered: c.materials_recovered || [],
-    carbonOffsetEstimate: c.carbon_offset_estimate,
-    energySavedEstimate: c.energy_saved_estimate,
-    signatory: c.signatory || {},
-    verificationHash: c.verification_hash
+    id: row.id,
+    pickupId: row.pickup_id,
+    customerName: row.customer_name,
+    itemName: row.item_name,
+    category: row.category,
+    serialNumber: row.serial_number,
+    sanitizationMethod: row.sanitization_method,
+    recyclerName: row.recycler_name,
+    recyclerLicense: row.recycler_license,
+    disposalOutcome: row.disposal_outcome,
+    issueDate: row.issue_date,
+    status: row.status,
+    materialsRecovered: row.materials_recovered || [],
+    carbonOffsetEstimate: row.carbon_offset_estimate,
+    energySavedEstimate: row.energy_saved_estimate,
+    signatory: row.signatory || {},
+    verificationHash: row.verification_hash,
+    createdAt: row.created_at
   };
 }
 
-function generateCertificateId() {
-  const uniquePart =
-    globalThis.crypto?.randomUUID?.().replace(/-/g, "").slice(0, 12) ||
-    `${Date.now()}${Math.random().toString(36).slice(2, 8)}`;
-
-  return `CERT-${new Date().getFullYear()}-${uniquePart.toUpperCase()}`;
-}
-
-async function generateVerificationHash(payload) {
-  if (!globalThis.crypto?.subtle) {
-    throw new Error(
-      "Secure SHA-256 generation is unavailable in this browser."
-    );
-  }
-
-  const encoded = new TextEncoder().encode(JSON.stringify(payload));
-  const hashBuffer = await globalThis.crypto.subtle.digest(
-    "SHA-256",
-    encoded
-  );
-
-  const hashHex = Array.from(new Uint8Array(hashBuffer))
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
-
-  return `SHA256:${hashHex}`;
-}
-
-/* --------------------------------
-   Read certificates
---------------------------------- */
-
-export function getAllCertificates() {
-  return getCachedCertificates();
-}
-
-export async function fetchCertificatesAsync() {
+function requireSupabase() {
   if (!supabase) {
     throw new Error("Supabase is not configured.");
   }
+}
 
+export async function fetchCertificatesAsync() {
+  requireSupabase();
+
+  // RLS determines which rows this user is allowed to receive.
   const { data, error } = await supabase
     .from("certificates")
     .select("*")
     .order("created_at", { ascending: false });
 
-  if (error) {
-    console.error("Certificate fetch failed:", error);
-    throw error;
+  if (error) throw error;
+
+  return (data || []).map(mapCertificate);
+}
+
+export async function fetchCertificateByIdAsync(id) {
+  requireSupabase();
+
+  if (!id) return null;
+
+  const { data, error } = await supabase
+    .from("certificates")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  return mapCertificate(data);
+}
+
+// Async alias retained for pages that use the old function name.
+export async function getCertificateById(id) {
+  return fetchCertificateByIdAsync(id);
+}
+
+export async function getAllCertificates() {
+  return fetchCertificatesAsync();
+}
+
+async function createVerificationHash(value) {
+  const input = new TextEncoder().encode(value);
+
+  if (globalThis.crypto?.subtle) {
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", input);
+
+    return Array.from(new Uint8Array(digest))
+      .map((byte) => byte.toString(16).padStart(2, "0"))
+      .join("");
   }
 
-  const certificates = (data || []).map(mapCertificate);
-
-  // An empty database must return an empty list, not demo certificates.
-  setItem(STORAGE_KEYS.CERTIFICATES, certificates);
-
-  return certificates;
+  throw new Error(
+    "Secure SHA-256 hashing is unavailable in this browser."
+  );
 }
 
-export function getCertificateById(id) {
-  return getCachedCertificates().find((cert) => cert.id === id) || null;
-}
-
-/* --------------------------------
-   Issue certificate
---------------------------------- */
-
+/**
+ * Issues a certificate for a verified pickup.
+ * Only an assigned Recycler or Admin can issue it.
+ */
 export async function issueCertificate(pickupId, details = {}) {
-  if (!supabase) {
-    throw new Error("Supabase is not configured.");
-  }
+  requireSupabase();
 
   if (!pickupId) {
     throw new Error("Pickup ID is required.");
   }
 
-  // Confirm that this pickup exists and has been verified.
+  const {
+    data: { user },
+    error: authError
+  } = await supabase.auth.getUser();
+
+  if (authError) throw authError;
+
+  if (!user) {
+    throw new Error("Please sign in before issuing a certificate.");
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("role, full_name, organization")
+    .eq("id", user.id)
+    .single();
+
+  if (profileError) throw profileError;
+
+  if (!["Recycler", "Admin"].includes(profile.role)) {
+    throw new Error("Only an authorized Recycler or Admin can issue certificates.");
+  }
+
   const { data: pickup, error: pickupError } = await supabase
     .from("pickups")
-    .select("id, status")
+    .select("*")
     .eq("id", pickupId)
-    .maybeSingle();
+    .single();
 
-  if (pickupError) {
-    throw new Error(`Could not verify pickup: ${pickupError.message}`);
+  if (pickupError) throw pickupError;
+
+  if (pickup.status !== "Verified") {
+    throw new Error("A certificate can only be issued for a verified pickup.");
   }
 
-  if (!pickup) {
-    throw new Error("Pickup record was not found.");
+  if (profile.role === "Recycler" && pickup.recycler_id !== user.id) {
+    throw new Error("You are not assigned to this pickup.");
   }
 
-  if (String(pickup.status).toLowerCase() !== "verified") {
-    throw new Error(
-      "A certificate can only be issued after a pickup is Verified."
-    );
-  }
-
-  // Prevent issuing another certificate for the same pickup.
   const { data: existing, error: existingError } = await supabase
     .from("certificates")
     .select("id")
     .eq("pickup_id", pickupId)
     .maybeSingle();
 
-  if (existingError) {
-    throw new Error(
-      `Could not check existing certificates: ${existingError.message}`
-    );
-  }
+  if (existingError) throw existingError;
 
   if (existing) {
-    throw new Error(
-      `A certificate already exists for this pickup: ${existing.id}`
-    );
+    throw new Error("A certificate already exists for this pickup.");
   }
 
-  // Required database fields must have real supplied values.
-  const customerName = details.customerName?.trim();
-  const itemName = details.itemName?.trim();
-  const category = details.category?.trim();
-  const recyclerName = details.recyclerName?.trim();
+  const certificateId =
+    `CERT-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
 
-  if (!customerName || !itemName || !category || !recyclerName) {
-    throw new Error(
-      "Customer name, item name, category and recycler name are required."
-    );
-  }
+  const materialsRecovered = details.materialsRecovered || [];
 
-  const certificateId = generateCertificateId();
-  const issueDate = new Date().toISOString().split("T")[0];
-
-  const certificatePayload = {
+  const certificateData = {
     id: certificateId,
     pickup_id: pickupId,
-    customer_name: customerName,
-    item_name: itemName,
-    category,
-    serial_number: details.serialNumber?.trim() || "Not recorded",
-    sanitization_method: details.sanitizationMethod || null,
-    recycler_name: recyclerName,
-    recycler_license: details.recyclerLicense || null,
-    disposal_outcome: details.disposalOutcome || null,
-    issue_date: issueDate,
+    customer_name: details.customerName || pickup.full_name,
+    item_name: details.itemName || pickup.item_name,
+    category: details.category || pickup.category,
+    serial_number: details.serialNumber || "Not provided",
+    sanitization_method:
+      details.sanitizationMethod ||
+      "NIST SP 800-88 Compliant Sanitization",
+    recycler_name:
+      details.recyclerName ||
+      profile.organization ||
+      profile.full_name ||
+      "Authorized Recycler",
+    recycler_license: details.recyclerLicense || "Not provided",
+    disposal_outcome:
+      details.disposalOutcome ||
+      "Secondary Material Reclamation & Component Salvaging",
+    issue_date: new Date().toISOString().slice(0, 10),
     status: "Verified & Issued",
-    materials_recovered: Array.isArray(details.materialsRecovered)
-      ? details.materialsRecovered
-      : [],
+    materials_recovered: materialsRecovered,
     carbon_offset_estimate: details.carbonOffset || null,
     energy_saved_estimate: details.energySaved || null,
     signatory: details.signatory || {},
-    verification_hash: ""
+    verification_hash: await createVerificationHash(
+      `${certificateId}|${pickupId}|${user.id}|${Date.now()}`
+    )
   };
 
-  // Hash the certificate data before inserting it.
-  certificatePayload.verification_hash =
-    await generateVerificationHash(certificatePayload);
-
-  // Insert into Supabase. Do not report success if this fails.
   const { data, error } = await supabase
     .from("certificates")
-    .insert(certificatePayload)
-    .select()
+    .insert(certificateData)
+    .select("*")
     .single();
 
-  if (error) {
-    console.error("Certificate insertion failed:", error);
-    throw new Error(`Certificate could not be saved: ${error.message}`);
-  }
+  if (error) throw error;
 
-  const newCertificate = mapCertificate(data);
-
-  // Update local cache only after successful database insertion.
-  const cachedCertificates = getCachedCertificates();
-
-  setItem(STORAGE_KEYS.CERTIFICATES, [
-    newCertificate,
-    ...cachedCertificates.filter(
-      (cert) => cert.id !== newCertificate.id
-    )
-  ]);
-
-  return newCertificate;
+  return mapCertificate(data);
 }
 
-/* --------------------------------
-   Download certificate PDF
---------------------------------- */
+/**
+ * Generate a PDF for an authorized certificate record.
+ */
+export function downloadCertificatePDF(cert) {
+  if (!cert?.id) {
+    throw new Error("Valid certificate information is required.");
+  }
 
-export async function downloadCertificatePDF(cert) {
-  try {
-    const { jsPDF } = await import("jspdf");
+  const doc = new jsPDF({
+    orientation: "portrait",
+    unit: "mm",
+    format: "a4"
+  });
 
-    const doc = new jsPDF({
-      orientation: "portrait",
-      unit: "mm",
-      format: "a4"
-    });
+  const pageWidth = 210;
+  const left = 20;
+  const contentWidth = 170;
+  let y = 20;
 
-    const safe = (value) =>
-      value === null || value === undefined || value === ""
-        ? "Not recorded"
-        : String(value);
+  const addWrappedText = (label, value, options = {}) => {
+    const text = `${label}: ${value || "Not recorded"}`;
+    const lines = doc.splitTextToSize(text, contentWidth);
 
-    doc.setFillColor(248, 250, 248);
-    doc.rect(0, 0, 210, 297, "F");
+    doc.setFont("helvetica", options.bold ? "bold" : "normal");
+    doc.setFontSize(options.size || 10);
+    doc.setTextColor(32, 55, 43);
+    doc.text(lines, left, y);
 
-    doc.setDrawColor(46, 125, 50);
-    doc.setLineWidth(1.5);
-    doc.rect(10, 10, 190, 277);
+    y += lines.length * 5 + (options.gap || 3);
+  };
 
+  doc.setDrawColor(33, 131, 75);
+  doc.setLineWidth(1.5);
+  doc.rect(10, 10, 190, 277);
+
+  doc.setFillColor(33, 131, 75);
+  doc.rect(12, 12, 186, 28, "F");
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(18);
+  doc.text("EcoLoop - Circular Economy Platform", 105, 24, {
+    align: "center"
+  });
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.text("Demonstration Certificate of Responsible E-Waste Disposal", 105, 32, {
+    align: "center"
+  });
+
+  y = 52;
+  doc.setTextColor(20, 59, 38);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(15);
+  doc.text("CERTIFICATE OF DISPOSAL & SANITIZATION", 105, y, {
+    align: "center"
+  });
+
+  y += 9;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.text(`Certificate ID: ${cert.id}`, 105, y, { align: "center" });
+
+  y += 6;
+  doc.text(`Issue Date: ${cert.issueDate || "Not recorded"}`, 105, y, {
+    align: "center"
+  });
+
+  y += 13;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12);
+  doc.text("1. Hardware Custody & Verification", left, y);
+
+  y += 8;
+  addWrappedText("Issued To", cert.customerName);
+  addWrappedText("Pickup Reference", cert.pickupId);
+  addWrappedText("Device", cert.itemName);
+  addWrappedText("Category", cert.category);
+  addWrappedText("Serial Number", cert.serialNumber);
+
+  y += 3;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12);
+  doc.text("2. Sanitization & Processing", left, y);
+
+  y += 8;
+  addWrappedText("Sanitization Method", cert.sanitizationMethod);
+  addWrappedText("Authorized Recycler", cert.recyclerName);
+  addWrappedText("Recycler License", cert.recyclerLicense);
+  addWrappedText("Disposal Outcome", cert.disposalOutcome);
+
+  y += 3;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12);
+  doc.text("3. Environmental Impact", left, y);
+
+  y += 8;
+  addWrappedText("Carbon Impact", cert.carbonOffsetEstimate);
+  addWrappedText("Energy Saved", cert.energySavedEstimate);
+
+  if (cert.materialsRecovered?.length) {
+    y += 3;
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(20);
-    doc.setTextColor(46, 125, 50);
-    doc.text("ECOLOOP RECYCLING CERTIFICATE", 105, 30, {
-      align: "center"
-    });
-
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "normal");
-    doc.setTextColor(80, 80, 80);
-    doc.text("Environmental Disposal & Resource Recovery Record", 105, 38, {
-      align: "center"
-    });
-
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(11);
-    doc.setTextColor(30, 30, 30);
-    doc.text(`Certificate ID: ${safe(cert.id)}`, 20, 52);
-
-    doc.setFont("helvetica", "normal");
-    doc.text(`Issue Date: ${safe(cert.issueDate)}`, 150, 52);
-
-    doc.setDrawColor(200, 200, 200);
-    doc.line(20, 58, 190, 58);
-
-    let y = 70;
-
-    const addSection = (heading, lines) => {
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(11);
-      doc.text(heading, 20, y);
-      y += 8;
-
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(10);
-
-      lines.forEach((line) => {
-        const wrapped = doc.splitTextToSize(line, 165);
-        doc.text(wrapped, 25, y);
-        y += wrapped.length * 5 + 2;
-      });
-
-      y += 4;
-    };
-
-    addSection("Beneficiary & Hardware Details", [
-      `Customer: ${safe(cert.customerName)}`,
-      `Item: ${safe(cert.itemName)}`,
-      `Category: ${safe(cert.category)}`,
-      `Serial Number: ${safe(cert.serialNumber)}`
-    ]);
-
-    addSection("Processing & Sanitization", [
-      `Sanitization Method: ${safe(cert.sanitizationMethod)}`,
-      `Recycler: ${safe(cert.recyclerName)}`,
-      `Recycler License: ${safe(cert.recyclerLicense)}`,
-      `Disposal Outcome: ${safe(cert.disposalOutcome)}`
-    ]);
-
-    doc.setFont("helvetica", "bold");
-    doc.text("Materials Recovered", 20, y);
+    doc.setFontSize(12);
+    doc.text("4. Materials Recovery Manifest", left, y);
     y += 8;
 
-    doc.setFont("helvetica", "normal");
-
-    const materials = cert.materialsRecovered || [];
-
-    if (materials.length === 0) {
-      doc.text("No material recovery details recorded.", 25, y);
-      y += 7;
-    } else {
-      materials.forEach((material) => {
-        const line = `${safe(material.material)} | ${safe(
-          material.weight
-        )} | ${safe(material.destination)}`;
-
-        const wrapped = doc.splitTextToSize(line, 165);
-        doc.text(wrapped, 25, y);
-        y += wrapped.length * 5 + 2;
-      });
-    }
-
-    y += 5;
-
-    doc.setFont("helvetica", "bold");
-    doc.text(
-      `Carbon Offset Estimate: ${safe(cert.carbonOffsetEstimate)}`,
-      25,
-      y
-    );
-    y += 7;
-
-    doc.text(
-      `Energy Saved Estimate: ${safe(cert.energySavedEstimate)}`,
-      25,
-      y
-    );
-    y += 12;
-
-    if (y > 245) {
-      doc.addPage();
-      y = 25;
-    }
-
-    doc.setFont("courier", "normal");
-    doc.setFontSize(7);
-    doc.setTextColor(90, 90, 90);
-
-    const hashLines = doc.splitTextToSize(
-      `SHA-256 Verification Hash: ${safe(cert.verificationHash)}`,
-      165
-    );
-
-    doc.text(hashLines, 105, y, { align: "center" });
-    y += hashLines.length * 4 + 10;
-
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(9);
-
-    const signatoryName = cert.signatory?.name || "Not recorded";
-    const signatoryTitle = cert.signatory?.title || "";
-
-    doc.text(
-      `Signatory: ${signatoryName}${signatoryTitle ? `, ${signatoryTitle}` : ""}`,
-      105,
-      y,
-      { align: "center" }
-    );
-
-    doc.save(`${safe(cert.id)}-EcoLoop-Certificate.pdf`);
-
-    return true;
-  } catch (error) {
-    console.error("PDF generation failed:", error);
-    return false;
+    cert.materialsRecovered.forEach((material) => {
+      addWrappedText(
+        material.material,
+        `${material.weight || ""} - ${material.destination || ""}`
+      );
+    });
   }
+
+  if (y > 245) {
+    doc.addPage();
+    y = 20;
+  }
+
+  y = Math.max(y + 5, 245);
+
+  doc.setDrawColor(200, 215, 203);
+  doc.line(left, y, pageWidth - left, y);
+
+  y += 8;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  doc.text("Signatory", left, y);
+
+  y += 6;
+  doc.setFont("helvetica", "normal");
+  doc.text(cert.signatory?.name || "Authorized EcoLoop Representative", left, y);
+
+  y += 5;
+  doc.text(cert.signatory?.title || "Environmental Processing Representative", left, y);
+
+  y += 10;
+  doc.setFontSize(7);
+  const hashLines = doc.splitTextToSize(
+    `Verification Hash: ${cert.verificationHash || "Not recorded"}`,
+    contentWidth
+  );
+  doc.text(hashLines, left, y);
+
+  y += hashLines.length * 4 + 3;
+  doc.text(
+    "ACADEMIC PROTOTYPE ONLY - Not an official government certificate.",
+    105,
+    Math.min(y, 282),
+    { align: "center" }
+  );
+
+  doc.save(`EcoLoop-Certificate-${cert.id}.pdf`);
+
+  return true;
 }

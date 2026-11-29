@@ -1,6 +1,11 @@
+import React, {
+  useState,
+  useEffect,
+  useCallback
+} from "react";
 
-import React, { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
+
 import {
   Download,
   Eye,
@@ -26,20 +31,18 @@ export default function Certificates() {
   const [errorMessage, setErrorMessage] = useState("");
   const [downloadingId, setDownloadingId] = useState(null);
 
-  // Fetch only real certificate records from Supabase
   const loadCertificates = useCallback(async () => {
+    setLoading(true);
+    setErrorMessage("");
+
     try {
-      setLoading(true);
-      setErrorMessage("");
-
       const data = await fetchCertificatesAsync();
-
       setCertificates(data || []);
     } catch (error) {
       console.error("Certificate loading failed:", error);
-
+      setCertificates([]);
       setErrorMessage(
-        error.message || "Unable to load certificates from Supabase."
+        error.message || "Unable to load certificates."
       );
     } finally {
       setLoading(false);
@@ -50,22 +53,20 @@ export default function Certificates() {
     loadCertificates();
   }, [loadCertificates]);
 
-  // Download certificate PDF
-  const handleDownload = async (cert) => {
+  const handleDownload = async (certificate) => {
     try {
-      setDownloadingId(cert.id);
+      setDownloadingId(certificate.id);
       setErrorMessage("");
 
-      const success = await downloadCertificatePDF(cert);
+      const result = downloadCertificatePDF(certificate);
 
-      if (!success) {
-        throw new Error("PDF generation failed. Please try again.");
+      if (!result) {
+        throw new Error("PDF generation failed.");
       }
     } catch (error) {
       console.error("PDF download failed:", error);
-
       setErrorMessage(
-        error.message || "Unable to download certificate PDF."
+        error.message || "Unable to download the certificate."
       );
     } finally {
       setDownloadingId(null);
@@ -77,28 +78,23 @@ export default function Certificates() {
       <SectionHeading
         eyebrow="Verification & Compliance"
         title="Green Disposal Certificates"
-        subtitle="Auditable proof of responsible recycling, secondary materials reclamation, and data sanitization."
+        subtitle="Records of responsible recycling, material recovery and data sanitization."
         center
       />
 
-      {/* Lifecycle Flow Visual */}
       <div
         className="card"
         style={{
-          marginBottom: "2.5rem",
-          padding: "1.75rem",
+          marginBottom: "2rem",
+          padding: "1.5rem",
           backgroundColor: "#F7FAF8"
         }}
       >
         <h4
           style={{
-            fontSize: "0.9rem",
-            textTransform: "uppercase",
-            letterSpacing: "0.06em",
+            textAlign: "center",
             color: "var(--color-primary)",
-            fontWeight: 800,
-            marginBottom: "1.25rem",
-            textAlign: "center"
+            marginBottom: "1rem"
           }}
         >
           Certified Disposal Lifecycle
@@ -107,34 +103,18 @@ export default function Certificates() {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
             gap: "1rem"
           }}
         >
           {[
-            {
-              number: 1,
-              title: "Pickup Requested",
-              description: "Custody manifest opened"
-            },
-            {
-              number: 2,
-              title: "Device Collected",
-              description: "Device collection confirmed"
-            },
-            {
-              number: 3,
-              title: "Recycler Audit",
-              description: "Component verification"
-            },
-            {
-              number: 4,
-              title: "Certificate Issued",
-              description: "Green verification complete"
-            }
-          ].map((step) => (
+            "Pickup Requested",
+            "Device Collected",
+            "Recycler Audit",
+            "Certificate Issued"
+          ].map((step, index) => (
             <div
-              key={step.number}
+              key={step}
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -155,37 +135,20 @@ export default function Certificates() {
                   flexShrink: 0
                 }}
               >
-                {step.number}
+                {index + 1}
               </div>
 
-              <div>
-                <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: "0.875rem",
-                    color: "var(--color-dark)"
-                  }}
-                >
-                  {step.title}
-                </div>
-
-                <div
-                  style={{
-                    fontSize: "0.75rem",
-                    color: "var(--color-text-muted)"
-                  }}
-                >
-                  {step.description}
-                </div>
-              </div>
+              <strong style={{ fontSize: "0.875rem" }}>
+                {step}
+              </strong>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Error Message */}
       {errorMessage && (
         <div
+          role="alert"
           className="card"
           style={{
             color: "#B91C1C",
@@ -198,7 +161,6 @@ export default function Certificates() {
         </div>
       )}
 
-      {/* Certificate List Header */}
       <div
         style={{
           display: "flex",
@@ -216,7 +178,7 @@ export default function Certificates() {
             fontWeight: 700
           }}
         >
-          Issued Certificates ({certificates.length})
+          Your Accessible Certificates ({certificates.length})
         </h3>
 
         <button
@@ -229,7 +191,6 @@ export default function Certificates() {
         </button>
       </div>
 
-      {/* Loading State */}
       {loading && (
         <div
           className="card"
@@ -245,12 +206,10 @@ export default function Certificates() {
               marginBottom: "0.75rem"
             }}
           />
-
-          <p>Loading certificates from Supabase...</p>
+          <p>Loading your certificates...</p>
         </div>
       )}
 
-      {/* Empty State */}
       {!loading && !errorMessage && certificates.length === 0 && (
         <div
           className="card"
@@ -268,7 +227,7 @@ export default function Certificates() {
           />
 
           <h3 style={{ color: "var(--color-dark)" }}>
-            No Certificates Yet
+            No Certificates Found
           </h3>
 
           <p
@@ -277,13 +236,12 @@ export default function Certificates() {
               marginTop: "0.5rem"
             }}
           >
-            Certificates will appear here after a recycler successfully
-            verifies a pickup.
+            Certificates for your accessible pickups will appear here
+            after verification and issuance.
           </p>
         </div>
       )}
 
-      {/* Real Supabase Certificates */}
       {!loading && certificates.length > 0 && (
         <div className="cert-grid">
           {certificates.map((cert) => {
@@ -341,12 +299,12 @@ export default function Certificates() {
                   </div>
 
                   <div style={{ marginBottom: "0.4rem" }}>
-                    <strong>Authorized Recycler:</strong>{" "}
+                    <strong>Recycler:</strong>{" "}
                     {cert.recyclerName || "Not recorded"}
                   </div>
 
                   <div style={{ marginBottom: "0.4rem" }}>
-                    <strong>Sanitization Method:</strong>{" "}
+                    <strong>Sanitization:</strong>{" "}
                     {cert.sanitizationMethod || "Not recorded"}
                   </div>
 
@@ -361,7 +319,6 @@ export default function Certificates() {
                   </div>
                 </div>
 
-                {/* Environmental Information */}
                 {cert.carbonOffsetEstimate && !isPending && (
                   <div
                     style={{
@@ -382,7 +339,6 @@ export default function Certificates() {
                   </div>
                 )}
 
-                {/* Certificate Actions */}
                 <div
                   style={{
                     display: "flex",
@@ -391,7 +347,7 @@ export default function Certificates() {
                   }}
                 >
                   <Link
-                    to={`/certificates/${cert.id}`}
+                    to={`/certificates/${encodeURIComponent(cert.id)}`}
                     className="btn btn-outline btn-sm"
                     style={{ flexGrow: 1 }}
                   >
@@ -407,11 +363,8 @@ export default function Certificates() {
                       title="Download Certificate PDF"
                     >
                       <Download size={15} />
-
                       <span>
-                        {downloadingId === cert.id
-                          ? "Generating..."
-                          : "PDF"}
+                        {downloadingId === cert.id ? "Generating..." : "PDF"}
                       </span>
                     </button>
                   )}

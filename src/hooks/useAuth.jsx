@@ -26,7 +26,7 @@ export function AuthProvider({ children }) {
 
     const { data: profile, error } = await supabase
       .from("profiles")
-      .select("id, email, full_name, role, organization")
+      .select("id, email, full_name, role, organization, requested_role")
       .eq("id", authUser.id)
       .maybeSingle();
 
@@ -39,11 +39,9 @@ export function AuthProvider({ children }) {
     return {
       id: authUser.id,
       email: authUser.email,
-      name:
-        profile.full_name ||
-        authUser.email?.split("@")[0] ||
-        "User",
+      name: profile.full_name || authUser.email?.split("@")[0] || "User",
       role: profile.role || "Customer",
+      requestedRole: profile.requested_role || null,
       organization: profile.organization || null,
       isDemoSession: false,
       loggedInAt: new Date().toISOString()
@@ -56,7 +54,7 @@ export function AuthProvider({ children }) {
 
     if (!supabase) {
       setLoading(false);
-      return;
+      return undefined;
     }
 
     const loadUser = async (authUser) => {
@@ -117,10 +115,7 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password) => {
     if (!supabase) {
-      return {
-        success: false,
-        error: "Supabase is not configured."
-      };
+      return { success: false, error: "Supabase is not configured." };
     }
 
     const trimmedEmail = (email || "").trim().toLowerCase();
@@ -154,10 +149,7 @@ export function AuthProvider({ children }) {
       setUser(sessionUser);
       setItem(STORAGE_KEYS.AUTH_USER, sessionUser);
 
-      return {
-        success: true,
-        user: sessionUser
-      };
+      return { success: true, user: sessionUser };
     } catch (error) {
       console.error("Login failed:", error);
 
@@ -176,15 +168,15 @@ export function AuthProvider({ children }) {
     organization = null
   }) => {
     if (!supabase) {
-      return {
-        success: false,
-        error: "Supabase is not configured."
-      };
+      return { success: false, error: "Supabase is not configured." };
     }
 
     const trimmedName = (fullName || "").trim();
     const trimmedEmail = (email || "").trim().toLowerCase();
     const trimmedOrganization = organization?.trim() || null;
+
+    const requestedRole =
+      role === "Recycler" ? "Recycler" : "Customer";
 
     if (!trimmedName || !trimmedEmail || !password) {
       return {
@@ -193,10 +185,17 @@ export function AuthProvider({ children }) {
       };
     }
 
-    if (role === "Recycler" && !trimmedOrganization) {
+    if (password.length < 4) {
       return {
         success: false,
-        error: "Organization is required for recycler registration."
+        error: "Password must contain at least 4 characters."
+      };
+    }
+
+    if (requestedRole === "Recycler" && !trimmedOrganization) {
+      return {
+        success: false,
+        error: "Organization is required for Recycler access requests."
       };
     }
 
@@ -207,6 +206,12 @@ export function AuthProvider({ children }) {
         options: {
           data: {
             full_name: trimmedName,
+
+            // Never grant elevated privileges from signup metadata.
+            role: "Customer",
+
+            // This is only a request. An Admin must approve it.
+            requested_role: requestedRole,
             organization: trimmedOrganization
           }
         }
@@ -227,7 +232,11 @@ export function AuthProvider({ children }) {
         return {
           success: true,
           needsEmailConfirmation: true,
-          message: "Check your email to verify your account."
+          requestedRole,
+          message:
+            requestedRole === "Recycler"
+              ? "Verify your email. Your Recycler access request will require Admin approval."
+              : "Check your email to verify your account."
         };
       }
 
@@ -238,14 +247,15 @@ export function AuthProvider({ children }) {
 
       return {
         success: true,
-        user: sessionUser
+        user: sessionUser,
+        requestedRole
       };
     } catch (error) {
       console.error("Signup failed:", error);
 
       return {
         success: false,
-        error: error.message || "Unable to load your profile."
+        error: error.message || "Unable to create your account."
       };
     }
   };
@@ -263,19 +273,19 @@ export function AuthProvider({ children }) {
     removeItem(STORAGE_KEYS.AUTH_USER);
   };
 
-  return React.createElement(
-    AuthContext.Provider,
-    {
-      value: {
+  return (
+    <AuthContext.Provider
+      value={{
         user,
         isAuthenticated: !!user,
         loading,
         login,
         signup,
         logout
-      }
-    },
-    children
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
   );
 }
 
