@@ -20,6 +20,7 @@ import {
 } from "../services/pickupService";
 
 import { addNewComponent } from "../services/marketplaceService";
+import { issueCertificate } from "../services/certificateService";
 import { CATEGORIES } from "../data/sampleComponents";
 
 import "../styles/dashboard.css";
@@ -48,7 +49,7 @@ export default function RecyclerDashboard() {
     safetyNotes: "Standard ESD precautions apply."
   });
 
-  // Load real pickup records from Supabase
+  // Load pickup records from Supabase
   const loadData = useCallback(async () => {
     try {
       setLoadingPickups(true);
@@ -59,6 +60,7 @@ export default function RecyclerDashboard() {
       setPickups(data || []);
     } catch (error) {
       console.error("Recycler pickup loading failed:", error);
+
       setErrorMessage(
         error.message || "Unable to load pickup requests."
       );
@@ -71,11 +73,15 @@ export default function RecyclerDashboard() {
     loadData();
   }, [loadData]);
 
-  // Update pickup status in Supabase
-  const handleStatusChange = async (pickupId, nextStatus) => {
+  // Update pickup status and generate certificate when verified
+  const handleStatusChange = async (pickup, nextStatus) => {
+    const pickupId = pickup.id;
+    let certificateErrorMessage = "";
+
     try {
       setActionLoadingId(pickupId);
       setErrorMessage("");
+      setStatusNotification("");
 
       const extraDetails = {
         recyclerName:
@@ -85,21 +91,59 @@ export default function RecyclerDashboard() {
         notes: `Status updated to ${nextStatus} by recycler.`
       };
 
+      // First update the pickup status in Supabase
       await updatePickupStatus(
         pickupId,
         nextStatus,
         extraDetails
       );
 
+      // Generate a certificate only after successful verification
+      if (nextStatus === "Verified") {
+        try {
+          const certificate = await issueCertificate(pickupId, {
+            customerName: pickup.fullName,
+            itemName: pickup.itemName,
+            category: pickup.category,
+            recyclerName:
+              user?.organization ||
+              user?.name ||
+              "Authorized Recycler"
+          });
+
+          setStatusNotification(
+            `Pickup verified successfully. Certificate ${certificate.id} saved to Supabase.`
+          );
+        } catch (certificateError) {
+          console.error(
+            "Certificate generation failed:",
+            certificateError
+          );
+
+          certificateErrorMessage =
+            `Pickup was verified, but certificate generation failed: ${certificateError.message}`;
+
+          setStatusNotification(
+            `Pickup ${pickupId} successfully verified.`
+          );
+        }
+      } else {
+        setStatusNotification(
+          `Pickup ${pickupId} successfully updated to ${nextStatus}.`
+        );
+      }
+
+      // Refresh pickup records
       await loadData();
 
-      setStatusNotification(
-        `Pickup ${pickupId} successfully updated to ${nextStatus}.`
-      );
+      // loadData clears previous errors, so show certificate error afterward
+      if (certificateErrorMessage) {
+        setErrorMessage(certificateErrorMessage);
+      }
 
       setTimeout(() => {
         setStatusNotification("");
-      }, 4000);
+      }, 6000);
 
     } catch (error) {
       console.error("Pickup status update failed:", error);
@@ -143,7 +187,7 @@ export default function RecyclerDashboard() {
       setListingLoading(true);
       setErrorMessage("");
 
-      addNewComponent({
+      await addNewComponent({
         ...newComponentForm,
         sellerName: user?.name || "Recycler",
         price: Number(newComponentForm.price),
@@ -173,6 +217,7 @@ export default function RecyclerDashboard() {
     }
   };
 
+  // Determine the next available pickup action
   const getNextAction = (pickup) => {
     if (pickup.status === "Requested") {
       return {
@@ -406,7 +451,7 @@ export default function RecyclerDashboard() {
                         <button
                           onClick={() =>
                             handleStatusChange(
-                              pickup.id,
+                              pickup,
                               nextAction.nextStatus
                             )
                           }
