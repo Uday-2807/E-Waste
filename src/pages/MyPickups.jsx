@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -9,7 +10,6 @@ import {
   Eye,
   XCircle,
   AlertTriangle,
-  RotateCcw,
   CheckCircle2
 } from "lucide-react";
 import PageContainer from "../components/PageContainer";
@@ -17,7 +17,7 @@ import SectionHeading from "../components/SectionHeading";
 import StatusBadge from "../components/StatusBadge";
 import EmptyState from "../components/EmptyState";
 import Modal from "../components/Modal";
-import { getAllPickups, cancelPickup, resetPickups } from "../services/pickupService";
+import { fetchPickupsAsync, cancelPickup } from "../services/pickupService";
 import { formatDate } from "../utils/formatDate";
 import "../styles/pickup.css";
 
@@ -26,29 +26,42 @@ export default function MyPickups() {
   const [selectedPickup, setSelectedPickup] = useState(null);
   const [pickupToCancel, setPickupToCancel] = useState(null);
   const [notification, setNotification] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [actionError, setActionError] = useState("");
+  const [cancelling, setCancelling] = useState(false);
 
-  const loadData = () => {
-    setPickups(getAllPickups());
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      setActionError("");
+      const records = await fetchPickupsAsync();
+      setPickups(records);
+    } catch (error) {
+      setActionError(error.message || "Could not load pickups.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
-    loadData(); 
+    loadData();
   }, []);
 
-  const handleConfirmCancel = () => {
-    if (!pickupToCancel) return;
-    const success = cancelPickup(pickupToCancel.id);
-    if (success) {
-      setNotification(`Pickup ${pickupToCancel.id} has been cancelled.`);
-      loadData();
-    }
-    setPickupToCancel(null);
-  };
+  const handleConfirmCancel = async () => {
+    if (!pickupToCancel || cancelling) return;
 
-  const handleResetData = () => {
-    resetPickups();
-    loadData();
-    setNotification("Demo pickups have been reset to default state.");
+    try {
+      setCancelling(true);
+      setActionError("");
+      await cancelPickup(pickupToCancel.id);
+      setNotification(`Pickup ${pickupToCancel.id} has been cancelled.`);
+      setPickupToCancel(null);
+      await loadData();
+    } catch (error) {
+      setActionError(error.message || "Pickup cancellation failed.");
+    } finally {
+      setCancelling(false);
+    }
   };
 
   return (
@@ -59,16 +72,10 @@ export default function MyPickups() {
           title="My Registered Pickups"
           subtitle="Track the real-time status of your household and college e-waste collection requests."
         />
-        <div style={{ display: "flex", gap: "0.75rem" }}>
-          <button onClick={handleResetData} className="btn btn-outline btn-sm" title="Reset sample pickups">
-            <RotateCcw size={15} />
-            <span>Reset Demo Data</span>
-          </button>
-          <Link to="/pickup" className="btn btn-primary btn-sm">
-            <Plus size={16} />
-            <span>Book New Pickup</span>
-          </Link>
-        </div>
+        <Link to="/pickup" className="btn btn-primary btn-sm">
+          <Plus size={16} />
+          <span>Book New Pickup</span>
+        </Link>
       </div>
 
       {notification && (
@@ -81,7 +88,15 @@ export default function MyPickups() {
         </div>
       )}
 
-      {pickups.length === 0 ? (
+      {actionError && (
+        <div className="card" role="alert" style={{ marginBottom: "1rem", color: "var(--color-error)" }}>
+          {actionError}
+        </div>
+      )}
+
+      {loading ? (
+        <p>Loading your pickups...</p>
+      ) : pickups.length === 0 ? (
         <EmptyState
           icon={Truck}
           title="No pickups scheduled yet"
@@ -104,7 +119,8 @@ export default function MyPickups() {
             </thead>
             <tbody>
               {pickups.map((p) => {
-                const canBeCancelled = p.status === "Requested" || p.status === "Scheduled";
+                const canBeCancelled =
+                  p.status === "Requested" || p.status === "Scheduled";
 
                 return (
                   <tr key={p.id}>
@@ -126,9 +142,7 @@ export default function MyPickups() {
                         <span>{p.timeSlot}</span>
                       </div>
                     </td>
-                    <td>
-                      <StatusBadge status={p.status} />
-                    </td>
+                    <td><StatusBadge status={p.status} /></td>
                     <td style={{ textAlign: "right" }}>
                       <div style={{ display: "inline-flex", gap: "0.5rem" }}>
                         <button
@@ -160,7 +174,6 @@ export default function MyPickups() {
         </div>
       )}
 
-      {/* Details Modal */}
       <Modal
         isOpen={!!selectedPickup}
         onClose={() => setSelectedPickup(null)}
@@ -244,18 +257,25 @@ export default function MyPickups() {
         )}
       </Modal>
 
-      {/* Confirmation Modal for Cancellation */}
       <Modal
         isOpen={!!pickupToCancel}
-        onClose={() => setPickupToCancel(null)}
+        onClose={() => !cancelling && setPickupToCancel(null)}
         title="Confirm Pickup Cancellation"
         footer={
           <>
-            <button onClick={() => setPickupToCancel(null)} className="btn btn-outline btn-sm">
+            <button
+              onClick={() => setPickupToCancel(null)}
+              className="btn btn-outline btn-sm"
+              disabled={cancelling}
+            >
               Keep Pickup
             </button>
-            <button onClick={handleConfirmCancel} className="btn btn-danger btn-sm">
-              Yes, Cancel Pickup
+            <button
+              onClick={handleConfirmCancel}
+              className="btn btn-danger btn-sm"
+              disabled={cancelling}
+            >
+              {cancelling ? "Cancelling..." : "Yes, Cancel Pickup"}
             </button>
           </>
         }
@@ -271,7 +291,7 @@ export default function MyPickups() {
                   Are you sure you want to cancel {pickupToCancel.id}?
                 </p>
                 <p style={{ color: "var(--color-text-secondary)", fontSize: "0.875rem", margin: 0 }}>
-                  This demo request for <strong>{pickupToCancel.itemName}</strong> will be marked as Cancelled.
+                  This request for <strong>{pickupToCancel.itemName}</strong> will be marked as Cancelled.
                   This action cannot be undone, but you can schedule a new pickup anytime.
                 </p>
               </div>
@@ -282,4 +302,3 @@ export default function MyPickups() {
     </PageContainer>
   );
 }
-

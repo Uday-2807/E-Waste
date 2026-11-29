@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -7,18 +8,15 @@ import {
   FileCheck2,
   CheckCircle,
   XCircle,
-  RotateCcw,
-  AlertTriangle,
   Building2,
   Check,
   Scale
 } from "lucide-react";
 import PageContainer from "../components/PageContainer";
-import SectionHeading from "../components/SectionHeading";
 import StatCard from "../components/StatCard";
 import StatusBadge from "../components/StatusBadge";
 import { useAuth } from "../hooks/useAuth";
-import { getAllPickups, resetPickups } from "../services/pickupService";
+import { fetchPickupsAsync } from "../services/pickupService";
 import { getAllCertificates } from "../services/certificateService";
 import { getAllComponents } from "../services/marketplaceService";
 import "../styles/dashboard.css";
@@ -44,16 +42,27 @@ const SAMPLE_RECYCLER_APPLICATIONS = [
 
 export default function AdminDashboard() {
   const { user } = useAuth();
+
   const [pickups, setPickups] = useState([]);
   const [certificates, setCertificates] = useState([]);
   const [components, setComponents] = useState([]);
   const [applications, setApplications] = useState(SAMPLE_RECYCLER_APPLICATIONS);
   const [actionAlert, setActionAlert] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const loadData = () => {
-    setPickups(getAllPickups());
-    setCertificates(getAllCertificates());
-    setComponents(getAllComponents());
+  const loadData = async () => {
+    try {
+      setLoading(true);
+
+      const records = await fetchPickupsAsync();
+      setPickups(records);
+      setCertificates(getAllCertificates());
+      setComponents(getAllComponents());
+    } catch (error) {
+      setActionAlert(error.message || "Failed to load dashboard data.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -62,84 +71,123 @@ export default function AdminDashboard() {
 
   const handleApproveApp = (appId) => {
     setApplications((prev) =>
-      prev.map((app) => (app.id === appId ? { ...app, status: "Approved" } : app))
+      prev.map((app) =>
+        app.id === appId ? { ...app, status: "Approved" } : app
+      )
     );
+
     setActionAlert(`Facility Application ${appId} approved for state e-waste intake.`);
-    setTimeout(() => setActionAlert(null), 3500);
   };
 
   const handleRejectApp = (appId) => {
     setApplications((prev) =>
-      prev.map((app) => (app.id === appId ? { ...app, status: "Rejected" } : app))
+      prev.map((app) =>
+        app.id === appId ? { ...app, status: "Rejected" } : app
+      )
     );
-    setActionAlert(`Application ${appId} rejected.`);
-    setTimeout(() => setActionAlert(null), 3500);
-  };
 
-  const handleResetAll = () => {
-    resetPickups();
-    loadData();
-    setActionAlert("All demonstration data has been re-seeded.");
-    setTimeout(() => setActionAlert(null), 3500);
+    setActionAlert(`Application ${appId} rejected.`);
   };
 
   return (
     <PageContainer>
       {/* Header Card */}
-      <div className="dashboard-header-card" style={{ background: "linear-gradient(135deg, #1A202C 0%, #2D3748 100%)" }}>
+      <div
+        className="dashboard-header-card"
+        style={{
+          background: "linear-gradient(135deg, #1A202C 0%, #2D3748 100%)"
+        }}
+      >
         <div className="dashboard-user-info">
-          <div className="dashboard-avatar" style={{ backgroundColor: "#4A5568" }}>
+          <div
+            className="dashboard-avatar"
+            style={{ backgroundColor: "#4A5568" }}
+          >
             <ShieldAlert size={30} />
           </div>
+
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              <h1 className="dashboard-name">{user?.name || "EcoLoop Admin"}</h1>
-              <span className="badge-demo">Municipal & Compliance Auditor</span>
+              <h1 className="dashboard-name">
+                {user?.name || "EcoLoop Admin"}
+              </h1>
+              <span className="badge-demo">
+                Municipal & Compliance Auditor
+              </span>
             </div>
+
             <p className="dashboard-sub">
               Central Pollution Control Board Compliance Overview &bull; Platform Auditor
             </p>
           </div>
         </div>
-
-        <button onClick={handleResetAll} className="btn btn-outline btn-sm" style={{ borderColor: "rgba(255,255,255,0.4)", color: "#10df10" }}>
-          <RotateCcw size={15} />
-          <span>Reset All Demo Data</span>
-        </button>
       </div>
 
       {actionAlert && (
-        <div className="card" style={{ backgroundColor: "var(--color-primary-light)", borderColor: "#C8E6CE", marginBottom: "1.5rem", display: "flex", alignItems: "center", gap: "0.5rem", color: "var(--color-dark)", fontWeight: 600 }}>
-          <CheckCircle size={18} style={{ color: "var(--color-primary)" }} />
-          <span>{actionAlert}</span>
+        <div
+          className="card"
+          role="status"
+          style={{
+            backgroundColor: "var(--color-primary-light)",
+            borderColor: "#C8E6CE",
+            marginBottom: "1.5rem",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: "0.5rem",
+            color: "var(--color-dark)",
+            fontWeight: 600
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <CheckCircle size={18} style={{ color: "var(--color-primary)" }} />
+            <span>{actionAlert}</span>
+          </div>
+
+          <button
+            onClick={() => setActionAlert(null)}
+            className="btn btn-outline btn-sm"
+          >
+            Dismiss
+          </button>
         </div>
       )}
 
       {/* Admin Metrics Grid */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1.25rem", marginBottom: "2.5rem" }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+          gap: "1.25rem",
+          marginBottom: "2.5rem"
+        }}
+      >
         <StatCard
           icon={Users}
           value="1,420"
           label="Registered Citizen Accounts"
-          note="Simulated demo metric"
+          note="Demo metric"
         />
+
         <StatCard
           icon={Truck}
-          value={pickups.length.toString()}
-          label="Local Active Pickups"
-          note="Managed in local storage"
+          value={loading ? "..." : pickups.length.toString()}
+          label="Registered Pickups"
+          note="Records returned by Supabase"
         />
+
         <StatCard
           icon={FileCheck2}
           value={certificates.length.toString()}
           label="Issued Disposal Certs"
-          note="Tamper hash verified"
+          note="Certificate records"
         />
+
         <StatCard
           icon={Scale}
           value={components.length.toString()}
           label="Salvaged Catalog Parts"
-          note="Available in marketplace"
+          note="Marketplace catalog"
         />
       </div>
 
@@ -150,6 +198,7 @@ export default function AdminDashboard() {
             <Building2 size={20} style={{ color: "var(--color-primary)" }} />
             <span>Pending Recycler Facility Authorizations</span>
           </h3>
+
           <span className="badge-demo">Auditor Oversight</span>
         </div>
 
@@ -165,18 +214,47 @@ export default function AdminDashboard() {
                 <th style={{ textAlign: "right" }}>Compliance Action</th>
               </tr>
             </thead>
+
             <tbody>
               {applications.map((app) => (
                 <tr key={app.id}>
-                  <td><span style={{ fontFamily: "monospace", fontWeight: 700 }}>{app.id}</span></td>
-                  <td><strong>{app.facilityName}</strong></td>
-                  <td>{app.state}<br /><span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>{app.licenseNumber}</span></td>
-                  <td>{app.capacity}</td>
                   <td>
-                    <span className={`status-badge ${app.status === "Approved" ? "status-verified" : app.status === "Rejected" ? "status-cancelled" : "status-scheduled"}`}>
+                    <span style={{ fontFamily: "monospace", fontWeight: 700 }}>
+                      {app.id}
+                    </span>
+                  </td>
+
+                  <td><strong>{app.facilityName}</strong></td>
+
+                  <td>
+                    {app.state}
+                    <br />
+                    <span
+                      style={{
+                        fontSize: "0.75rem",
+                        color: "var(--color-text-muted)"
+                      }}
+                    >
+                      {app.licenseNumber}
+                    </span>
+                  </td>
+
+                  <td>{app.capacity}</td>
+
+                  <td>
+                    <span
+                      className={`status-badge ${
+                        app.status === "Approved"
+                          ? "status-verified"
+                          : app.status === "Rejected"
+                          ? "status-cancelled"
+                          : "status-scheduled"
+                      }`}
+                    >
                       {app.status}
                     </span>
                   </td>
+
                   <td style={{ textAlign: "right" }}>
                     {app.status === "Under Review" ? (
                       <div style={{ display: "inline-flex", gap: "0.4rem" }}>
@@ -187,6 +265,7 @@ export default function AdminDashboard() {
                           <Check size={14} />
                           <span>Approve</span>
                         </button>
+
                         <button
                           onClick={() => handleRejectApp(app.id)}
                           className="btn btn-danger btn-sm"
@@ -196,7 +275,14 @@ export default function AdminDashboard() {
                         </button>
                       </div>
                     ) : (
-                      <span style={{ fontSize: "0.8rem", color: "var(--color-text-muted)" }}>Action Logged</span>
+                      <span
+                        style={{
+                          fontSize: "0.8rem",
+                          color: "var(--color-text-muted)"
+                        }}
+                      >
+                        Action Logged
+                      </span>
                     )}
                   </td>
                 </tr>
@@ -213,7 +299,10 @@ export default function AdminDashboard() {
             <FileCheck2 size={20} style={{ color: "var(--color-primary)" }} />
             <span>Official Green E-Waste Certificates Ledger</span>
           </h3>
-          <Link to="/certificates" className="feature-link">View Public Certificate Portal &rarr;</Link>
+
+          <Link to="/certificates" className="feature-link">
+            View Public Certificate Portal &rarr;
+          </Link>
         </div>
 
         <div className="pickups-table-wrap">
@@ -228,10 +317,19 @@ export default function AdminDashboard() {
                 <th>Status</th>
               </tr>
             </thead>
+
             <tbody>
               {certificates.map((c) => (
                 <tr key={c.id}>
-                  <td><Link to={`/certificates/${c.id}`} style={{ fontFamily: "monospace", fontWeight: 700 }}>{c.id}</Link></td>
+                  <td>
+                    <Link
+                      to={`/certificates/${c.id}`}
+                      style={{ fontFamily: "monospace", fontWeight: 700 }}
+                    >
+                      {c.id}
+                    </Link>
+                  </td>
+
                   <td>{c.pickupId}</td>
                   <td><strong>{c.itemName}</strong></td>
                   <td>{c.recyclerName}</td>
@@ -246,4 +344,3 @@ export default function AdminDashboard() {
     </PageContainer>
   );
 }
-

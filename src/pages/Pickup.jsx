@@ -112,6 +112,10 @@ export default function Pickup() {
       [name]: value,
     }));
 
+    if (errors.submit) {
+      setErrors((prev) => ({ ...prev, submit: "" }));
+    }
+
     // Clear error for field
     if (errors[name]) {
       setErrors((prev) => ({
@@ -164,19 +168,18 @@ export default function Pickup() {
   };
 
   // Final form submission
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (currentStep !== 3) return;
+    if (currentStep !== 3 || isSubmitting) return;
 
     const validation = validatePickupForm(formData);
 
     if (!validation.isValid) {
       setErrors(validation.errors);
 
-      // Navigate to the step containing the first invalid field
       const firstInvalidStep = stepFields.findIndex((fields) =>
-        fields.some((field) => validation.errors[field]),
+        fields.some((field) => validation.errors[field])
       );
 
       if (firstInvalidStep !== -1) {
@@ -192,24 +195,26 @@ export default function Pickup() {
     }
 
     setIsSubmitting(true);
+    setErrors((prev) => ({ ...prev, submit: "" }));
 
-    setTimeout(() => {
+    try {
+      const result = await createPickup(formData);
+      setCreatedPickup(result);
+
       try {
-        const result = createPickup(formData);
-        setCreatedPickup(result);
-
-        // Clear prefill
-        try {
-          sessionStorage.removeItem("ecoloop_scan_prefill");
-        } catch (e) {
-          console.warn(e);
-        }
-      } catch (err) {
-        console.error("Pickup submission error:", err);
-      } finally {
-        setIsSubmitting(false);
+        sessionStorage.removeItem("ecoloop_scan_prefill");
+      } catch (storageError) {
+        console.warn("Could not clear saved scan details:", storageError);
       }
-    }, 600);
+    } catch (error) {
+      console.error("Pickup submission error:", error);
+      setErrors((prev) => ({
+        ...prev,
+        submit: error.message || "Could not submit your pickup request. Please try again.",
+      }));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // Success screen after pickup submission
@@ -221,7 +226,7 @@ export default function Pickup() {
             <CheckCircle2 size={42} />
           </div>
 
-          <span className="badge-demo">Academic Demo Request Recorded</span>
+          <span className="badge-demo">Pickup Request Submitted</span>
 
           <h2
             style={{
@@ -241,8 +246,8 @@ export default function Pickup() {
             }}
           >
             Thank you, <strong>{createdPickup.fullName}</strong>. Your e-waste
-            pickup request has been logged in local demo storage for authorized
-            collection dispatch.
+            pickup request has been saved to the EcoLoop database. You can
+            track its status from your pickup dashboard.
           </p>
 
           <div>
@@ -252,7 +257,7 @@ export default function Pickup() {
                 color: "var(--color-text-muted)",
               }}
             >
-              Demo Pickup Tracking ID
+              Pickup Tracking ID
             </div>
 
             <div className="success-pickup-id">{createdPickup.id}</div>
@@ -422,6 +427,13 @@ export default function Pickup() {
       <div className="pickup-page-layout">
         {/* FORM COLUMN */}
         <form onSubmit={handleSubmit} className="pickup-form-card" noValidate>
+          {errors.submit && (
+            <div className="form-error-msg" role="alert" style={{ marginBottom: "1rem" }}>
+              <AlertCircle size={14} />
+              {errors.submit}
+            </div>
+          )}
+
           {/* FORM PROGRESS INDICATOR */}
           <div className="pickup-stepper">
             <div className="pickup-stepper-heading">
@@ -917,7 +929,7 @@ export default function Pickup() {
                   <Truck size={20} />
                   <span>
                     {isSubmitting
-                      ? "Submitting Demo Request..."
+                      ? "Submitting Pickup Request..."
                       : "Confirm & Schedule Pickup"}
                   </span>
                 </button>
@@ -931,8 +943,8 @@ export default function Pickup() {
                   marginTop: "0.75rem",
                 }}
               >
-                DEMO NOTICE: This is an educational prototype. Submissions are
-                saved locally in your browser and do not dispatch real vehicles.
+                Your pickup request will be submitted securely to EcoLoop.
+                A successful submission will generate a pickup tracking ID.
               </p>
             </>
           )}
