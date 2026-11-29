@@ -1,204 +1,213 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
-import { supabase } from "../lib/supabaseClient.js";
-import { getItem, setItem, removeItem, STORAGE_KEYS } from "../services/storageService.js";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect
+} from "react";
 
-export const DEMO_ACCOUNTS = [
-  {
-    role: "Customer",
-    email: "user@ecoloop.in",
-    name: "Aarav Sharma",
-    description: "Standard citizen disposing home & office electronics",
-    dashboardRoute: "/dashboard"
-  },
-  {
-    role: "Recycler",
-    email: "recycler@ecoloop.in",
-    name: "GreenTech E-Waste Processors",
-    organization: "KSPCB Authorized Unit #04",
-    description: "Certified e-waste facility accepting hardware and listing salvaged components",
-    dashboardRoute: "/recycler-dashboard"
-  },
-  {
-    role: "Admin",
-    email: "admin@ecoloop.in",
-    name: "EcoLoop System Administrator",
-    description: "College project faculty & municipal compliance auditor",
-    dashboardRoute: "/admin-dashboard"
-  }
-];
+import { supabase } from "../lib/supabaseClient.js";
+
+import {
+  setItem,
+  removeItem,
+  STORAGE_KEYS
+} from "../services/storageService.js";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    return getItem(STORAGE_KEYS.AUTH_USER, null);
-  });
+  const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Sync Supabase Auth state listener
-  useEffect(() => {
-    let mounted = true;
-
-    async function checkCurrentSession() {
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session?.user && mounted) {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("*")
-            .eq("id", session.user.id)
-            .maybeSingle();
-
-          const mappedUser = {
-            id: session.user.id,
-            email: session.user.email,
-            name: profile?.full_name || session.user.user_metadata?.full_name || session.user.email?.split("@")[0] || "User",
-            role: profile?.role || session.user.user_metadata?.role || "Customer",
-            organization: profile?.organization || session.user.user_metadata?.organization || null,
-            isDemoSession: false,
-            loggedInAt: new Date().toISOString()
-          };
-
-          setUser(mappedUser);
-          setItem(STORAGE_KEYS.AUTH_USER, mappedUser);
-        }
-      } catch (err) {
-        console.warn("Supabase auth check error:", err);
-      } finally {
-        if (mounted) setLoading(false);
-      }
+  const mapSessionUser = async (authUser) => {
+    if (!supabase || !authUser) {
+      throw new Error("Supabase session is unavailable.");
     }
 
-    checkCurrentSession();
+    const { data: profile, error } = await supabase
+      .from("profiles")
+      .select("id, email, full_name, role, organization")
+      .eq("id", authUser.id)
+      .maybeSingle();
 
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (session?.user) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", session.user.id)
-          .maybeSingle();
+    if (error) throw error;
 
-        const mappedUser = {
-          id: session.user.id,
-          email: session.user.email,
-          name: profile?.full_name || session.user.user_metadata?.full_name || session.user.email?.split("@")[0] || "User",
-          role: profile?.role || session.user.user_metadata?.role || "Customer",
-          organization: profile?.organization || session.user.user_metadata?.organization || null,
-          isDemoSession: false,
-          loggedInAt: new Date().toISOString()
-        };
+    if (!profile) {
+      throw new Error("Your account profile was not found.");
+    }
 
-        setUser(mappedUser);
-        setItem(STORAGE_KEYS.AUTH_USER, mappedUser);
-      } else if (event === "SIGNED_OUT") {
-        setUser(null);
-        removeItem(STORAGE_KEYS.AUTH_USER);
+    return {
+      id: authUser.id,
+      email: authUser.email,
+      name:
+        profile.full_name ||
+        authUser.email?.split("@")[0] ||
+        "User",
+      role: profile.role || "Customer",
+      organization: profile.organization || null,
+      isDemoSession: false,
+      loggedInAt: new Date().toISOString()
+    };
+  };
+
+  useEffect(() => {
+    let mounted = true;
+    let requestId = 0;
+
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+
+    const loadUser = async (authUser) => {
+      const currentRequest = ++requestId;
+
+      try {
+        const sessionUser = await mapSessionUser(authUser);
+
+        if (mounted && currentRequest === requestId) {
+          setUser(sessionUser);
+          setItem(STORAGE_KEYS.AUTH_USER, sessionUser);
+        }
+      } catch (error) {
+        console.error("Profile loading failed:", error);
+
+        if (mounted && currentRequest === requestId) {
+          setUser(null);
+          removeItem(STORAGE_KEYS.AUTH_USER);
+        }
+      } finally {
+        if (mounted && currentRequest === requestId) {
+          setLoading(false);
+        }
       }
+    };
+
+    const {
+      data: { subscription }
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      Promise.resolve().then(() => {
+        if (!mounted) return;
+
+        if (event === "SIGNED_OUT" || !session?.user) {
+          requestId++;
+          setUser(null);
+          removeItem(STORAGE_KEYS.AUTH_USER);
+          setLoading(false);
+          return;
+        }
+
+        if (
+          event === "INITIAL_SESSION" ||
+          event === "SIGNED_IN" ||
+          event === "TOKEN_REFRESHED" ||
+          event === "USER_UPDATED"
+        ) {
+          loadUser(session.user);
+        }
+      });
     });
 
     return () => {
       mounted = false;
-      authListener?.subscription?.unsubscribe();
+      requestId++;
+      subscription.unsubscribe();
     };
   }, []);
 
-  /**
-   * Real Supabase Sign In (with fallback to demo evaluation)
-   */
-  const login = async (email, password, requestedRole = null) => {
+  const login = async (email, password) => {
+    if (!supabase) {
+      return {
+        success: false,
+        error: "Supabase is not configured."
+      };
+    }
+
     const trimmedEmail = (email || "").trim().toLowerCase();
+
+    if (!trimmedEmail || !password) {
+      return {
+        success: false,
+        error: "Email and password are required."
+      };
+    }
 
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
         email: trimmedEmail,
-        password: password
+        password
       });
 
-      if (!error && data?.user) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", data.user.id)
-          .maybeSingle();
-
-        const sessionUser = {
-          id: data.user.id,
-          name: profile?.full_name || data.user.user_metadata?.full_name || trimmedEmail.split("@")[0],
-          email: data.user.email,
-          role: profile?.role || data.user.user_metadata?.role || requestedRole || "Customer",
-          organization: profile?.organization || null,
-          isDemoSession: false,
-          loggedInAt: new Date().toISOString()
-        };
-
-        setUser(sessionUser);
-        setItem(STORAGE_KEYS.AUTH_USER, sessionUser);
-        return { success: true, user: sessionUser };
+      if (error) {
+        return { success: false, error: error.message };
       }
-    } catch (err) {
-      console.warn("Supabase signIn error, falling back to demo login check:", err);
-    }
 
-    const matchedPreset = DEMO_ACCOUNTS.find(
-      (acc) => acc.email.toLowerCase() === trimmedEmail
-    );
+      if (!data?.user) {
+        return {
+          success: false,
+          error: "Authentication failed. Please try again."
+        };
+      }
 
-    let sessionUser;
-    if (matchedPreset) {
-      sessionUser = {
-        name: matchedPreset.name,
-        email: matchedPreset.email,
-        role: requestedRole || matchedPreset.role,
-        organization: matchedPreset.organization || null,
-        isDemoSession: true,
-        loggedInAt: new Date().toISOString()
+      const sessionUser = await mapSessionUser(data.user);
+
+      setUser(sessionUser);
+      setItem(STORAGE_KEYS.AUTH_USER, sessionUser);
+
+      return {
+        success: true,
+        user: sessionUser
       };
-    } else {
-      sessionUser = {
-        name: trimmedEmail.split("@")[0] || "Demo User",
-        email: trimmedEmail,
-        role: requestedRole || "Customer",
-        organization: null,
-        isDemoSession: true,
-        loggedInAt: new Date().toISOString()
+    } catch (error) {
+      console.error("Login failed:", error);
+
+      return {
+        success: false,
+        error: error.message || "Unable to load your account profile."
       };
     }
-
-    setUser(sessionUser);
-    setItem(STORAGE_KEYS.AUTH_USER, sessionUser);
-    return { success: true, user: sessionUser };
   };
 
-  const quickLoginAs = (role) => {
-    const preset = DEMO_ACCOUNTS.find((a) => a.role.toLowerCase() === role.toLowerCase()) || DEMO_ACCOUNTS[0];
-    const sessionUser = {
-      name: preset.name,
-      email: preset.email,
-      role: preset.role,
-      organization: preset.organization || null,
-      isDemoSession: true,
-      loggedInAt: new Date().toISOString()
-    };
-    setUser(sessionUser);
-    setItem(STORAGE_KEYS.AUTH_USER, sessionUser);
-    return sessionUser;
-  };
+  const signup = async ({
+    fullName,
+    email,
+    password,
+    role = "Customer",
+    organization = null
+  }) => {
+    if (!supabase) {
+      return {
+        success: false,
+        error: "Supabase is not configured."
+      };
+    }
 
-  /**
-   * Real Supabase Sign Up with profile role & metadata
-   */
-  const signup = async ({ fullName, email, password, role = "Customer" }) => {
+    const trimmedName = (fullName || "").trim();
     const trimmedEmail = (email || "").trim().toLowerCase();
+    const trimmedOrganization = organization?.trim() || null;
+
+    if (!trimmedName || !trimmedEmail || !password) {
+      return {
+        success: false,
+        error: "Name, email and password are required."
+      };
+    }
+
+    if (role === "Recycler" && !trimmedOrganization) {
+      return {
+        success: false,
+        error: "Organization is required for recycler registration."
+      };
+    }
 
     try {
       const { data, error } = await supabase.auth.signUp({
         email: trimmedEmail,
-        password: password,
+        password,
         options: {
           data: {
-            full_name: fullName.trim(),
-            role: role
+            full_name: trimmedName,
+            organization: trimmedOrganization
           }
         }
       });
@@ -207,89 +216,75 @@ export function AuthProvider({ children }) {
         return { success: false, error: error.message };
       }
 
-      // If email confirmation is enabled, Supabase does not return a session immediately
-      const needsEmailConfirmation = !data.session && data.user && (!data.user.identities || data.user.identities.length > 0);
-
-      if (data?.user) {
-        try {
-          await supabase.from("profiles").upsert({
-            id: data.user.id,
-            email: trimmedEmail,
-            full_name: fullName.trim(),
-            role: role,
-            organization: organization || null
-          });
-        } catch (profileErr) {
-          console.warn("Profile upsert notice:", profileErr);
-        }
-
-        if (needsEmailConfirmation) {
-          return { 
-            success: true, 
-            needsEmailConfirmation: true,
-            message: "Registration successful! Please check your email to verify your account before signing in."
-          };
-        }
-
-        const sessionUser = {
-          id: data.user.id,
-          name: fullName.trim(),
-          email: trimmedEmail,
-          role: role,
-          organization: organization || null,
-          isDemoSession: false,
-          loggedInAt: new Date().toISOString()
+      if (!data?.user) {
+        return {
+          success: false,
+          error: "Signup failed. Please try again."
         };
-
-        setUser(sessionUser);
-        setItem(STORAGE_KEYS.AUTH_USER, sessionUser);
-        return { success: true, user: sessionUser };
       }
-    } catch (err) {
-      console.warn("Supabase signup exception:", err);
-    }
 
-    const fallbackUser = {
-      name: fullName.trim(),
-      email: trimmedEmail,
-      role: role,
-      organization: null,
-      isDemoSession: true,
-      loggedInAt: new Date().toISOString()
-    };
-    setUser(fallbackUser);
-    setItem(STORAGE_KEYS.AUTH_USER, fallbackUser);
-    return { success: true, user: fallbackUser };
+      if (!data.session) {
+        return {
+          success: true,
+          needsEmailConfirmation: true,
+          message: "Check your email to verify your account."
+        };
+      }
+
+      const sessionUser = await mapSessionUser(data.user);
+
+      setUser(sessionUser);
+      setItem(STORAGE_KEYS.AUTH_USER, sessionUser);
+
+      return {
+        success: true,
+        user: sessionUser
+      };
+    } catch (error) {
+      console.error("Signup failed:", error);
+
+      return {
+        success: false,
+        error: error.message || "Unable to load your profile."
+      };
+    }
   };
 
   const logout = async () => {
-    try {
-      await supabase.auth.signOut();
-    } catch (e) {
-      console.warn("Sign out exception:", e);
+    if (supabase) {
+      const { error } = await supabase.auth.signOut();
+
+      if (error) {
+        console.error("Sign out failed:", error);
+      }
     }
+
     setUser(null);
     removeItem(STORAGE_KEYS.AUTH_USER);
   };
 
-  const contextValue = {
-    user,
-    isAuthenticated: !!user,
-    loading,
-    login,
-    quickLoginAs,
-    signup,
-    logout,
-    demoAccounts: DEMO_ACCOUNTS
-  };
-
-  return React.createElement(AuthContext.Provider, { value: contextValue }, children);
+  return React.createElement(
+    AuthContext.Provider,
+    {
+      value: {
+        user,
+        isAuthenticated: !!user,
+        loading,
+        login,
+        signup,
+        logout
+      }
+    },
+    children
+  );
 }
 
 export function useAuth() {
   const context = useContext(AuthContext);
+
   if (!context) {
     throw new Error("useAuth must be used within an AuthProvider");
   }
+
   return context;
 }
