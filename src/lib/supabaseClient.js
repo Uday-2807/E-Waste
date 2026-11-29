@@ -1,14 +1,18 @@
+
 import { createClient } from "@supabase/supabase-js";
 
-const env = typeof import.meta !== "undefined" && import.meta.env ? import.meta.env : (typeof process !== "undefined" && process.env ? process.env : {});
+const supabaseUrl = import.meta.env?.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env?.VITE_SUPABASE_ANON_KEY;
 
-const supabaseUrl = env.VITE_SUPABASE_URL || "https://lwnnktjbrmqwbocynrfn.supabase.co";
-const supabaseAnonKey = env.VITE_SUPABASE_ANON_KEY || "sb_publishable_JjT2JxWAulgDUERjGZBEiA_1E22Co9U";
-
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    persistSession: true,
-    autoRefreshToken: true,
-    detectSessionInUrl: typeof window !== "undefined"
-  }
-});
+// Create the Supabase client only when environment variables are available.
+// This allows Node.js service tests to import the module without Vite.
+export const supabase =
+  supabaseUrl && supabaseAnonKey
+    ? createClient(supabaseUrl, supabaseAnonKey, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true
+        }
+      })
+    : null;
