@@ -1,6 +1,6 @@
 import React from "react";
 
-export default function StatCard({ icon: Icon, value, label, note = "Illustrative demo metric" }) {
+export default function StatCard({ icon: Icon, value, label, note = null }) {
   return (
     <div className="stat-card">
       {Icon && (

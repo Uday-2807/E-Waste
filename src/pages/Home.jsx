@@ -105,25 +105,25 @@ export default function Home() {
               icon={Cpu}
               value="12,480+"
               label="Devices Collected"
-              note="Illustrative demo metric"
+
             />
             <StatCard
               icon={Layers}
               value="4,920+"
               label="Components Reused"
-              note="Illustrative demo metric"
+
             />
             <StatCard
               icon={Truck}
               value="8,350+"
               label="Pickups Completed"
-              note="Illustrative demo metric"
+
             />
             <StatCard
               icon={Scale}
               value="18.4 Tons"
               label="E-Waste Diverted"
-              note="Illustrative demo metric"
+
             />
           </div>
         </div>

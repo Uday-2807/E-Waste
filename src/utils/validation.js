@@ -43,8 +43,17 @@ export function isNotPastDate(dateString) {
   if (!dateString) return false;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const selectedDate = new Date(dateString);
-  selectedDate.setHours(0, 0, 0, 0);
+
+  let selectedDate;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+    const [year, month, day] = dateString.split("-").map(Number);
+    selectedDate = new Date(year, month - 1, day);
+  } else {
+    selectedDate = new Date(dateString);
+    selectedDate.setHours(0, 0, 0, 0);
+  }
+
+  if (isNaN(selectedDate.getTime())) return false;
   return selectedDate >= today;
 }
 

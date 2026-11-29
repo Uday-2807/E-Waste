@@ -40,7 +40,8 @@ async function runAllTests() {
   assert(toPaise(12.5) === 1250, "toPaise(12.5) converts to 1250 integer paise");
   assert(fromPaise(1250) === 12.5, "fromPaise(1250) converts back to 12.5 rupees");
   assert(formatDate("2026-10-24").includes("2026"), "formatDate handles ISO date strings");
-  assert(isNotPastDate("2026-12-31") === true, "isNotPastDate validates future date");
+  assert(isNotPastDate(getMinDateString(0)) === true, "isNotPastDate validates today's local date");
+  assert(isNotPastDate("2099-12-31") === true, "isNotPastDate validates future date");
   assert(isNotPastDate("2020-01-01") === false, "isNotPastDate flags past date as invalid");
 
   // 2. Form Validations

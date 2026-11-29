@@ -71,6 +71,9 @@ export function getCart() {
 
 export function saveCart(cart) {
   setItem(STORAGE_KEYS.CART, cart);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("ecoloop-cart-updated"));
+  }
   return cart;
 }
 
