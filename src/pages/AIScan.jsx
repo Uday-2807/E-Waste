@@ -9,13 +9,14 @@ import {
   ArrowRight,
   RotateCcw,
   Sparkles,
-  Info
+  Info,
 } from "lucide-react";
 import PageContainer from "../components/PageContainer";
 import SectionHeading from "../components/SectionHeading";
-import { analyzeDeviceImage } from "../services/mockAIService";
+// import { analyzeDeviceImage } from "../services/mockAIService";
 import { ITEM_CATEGORIES } from "../data/samplePickups";
 import "../styles/scan.css";
+import { analyzeDeviceImage } from "../services/aiservice";
 
 export default function AIScan() {
   const navigate = useNavigate();
@@ -119,6 +120,7 @@ export default function AIScan() {
   const runScanAnalysis = async (file) => {
     setIsScanning(true);
     setScanResult(null);
+    setUploadError(null);
 
     try {
       const result = await analyzeDeviceImage(file);
@@ -127,6 +129,7 @@ export default function AIScan() {
       setCategory(result.category);
     } catch (err) {
       console.error("AI Scan failure:", err);
+      setUploadError(err.message || "AI scan failed. Please try again.");
     } finally {
       setIsScanning(false);
     }
@@ -142,11 +145,17 @@ export default function AIScan() {
 
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error("Camera API is not supported in this browser environment.");
+        throw new Error(
+          "Camera API is not supported in this browser environment.",
+        );
       }
 
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } }
+        video: {
+          facingMode: "environment",
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
       });
 
       streamRef.current = stream;
@@ -157,7 +166,7 @@ export default function AIScan() {
     } catch (err) {
       console.warn("Camera access denied or unavailable:", err);
       setCameraError(
-        "Camera permission denied or camera device not detected. You can upload an image file instead."
+        "Camera permission denied or camera device not detected. You can upload an image file instead.",
       );
       setCameraActive(false);
     }
@@ -177,7 +186,9 @@ export default function AIScan() {
 
     canvas.toBlob((blob) => {
       if (!blob) return;
-      const file = new File([blob], "camera-capture.jpg", { type: "image/jpeg" });
+      const file = new File([blob], "camera-capture.jpg", {
+        type: "image/jpeg",
+      });
       const previewUrl = URL.createObjectURL(file);
 
       stopCamera();
@@ -211,10 +222,11 @@ export default function AIScan() {
   // Continue to Pickup Page with state
   const handleContinueToPickup = () => {
     const payload = {
-      itemName: itemName.trim() || scanResult?.itemName || "Scanned Electronic Device",
+      itemName:
+        itemName.trim() || scanResult?.itemName || "Scanned Electronic Device",
       category: category,
       condition: condition,
-      fromScan: true
+      fromScan: true,
     };
 
     // Save to sessionStorage as fallback
@@ -231,9 +243,9 @@ export default function AIScan() {
     <PageContainer>
       <div className="scan-container">
         <SectionHeading
-          eyebrow="Computer Vision Assistant"
+          
           title="AI Device Scanner"
-          subtitle="Identify your obsolete electronics, receive safe handling guidance, and auto-populate your doorstep pickup dispatch."
+          subtitle="Identify your electronics, receive safe handling guidance, and set up your doorstep pickup dispatch."
           center
         />
 
@@ -260,7 +272,11 @@ export default function AIScan() {
             </button>
 
             {(imagePreviewUrl || scanResult) && (
-              <button onClick={resetScanner} className="btn btn-outline" style={{ marginLeft: "auto" }}>
+              <button
+                onClick={resetScanner}
+                className="btn btn-outline"
+                style={{ marginLeft: "auto" }}
+              >
                 <RotateCcw size={16} />
                 <span>Reset</span>
               </button>
@@ -269,7 +285,14 @@ export default function AIScan() {
 
           {/* Camera / Upload Error Message */}
           {(cameraError || uploadError) && (
-            <div className="ai-safety-disclaimer" style={{ backgroundColor: "#FEE2E2", borderColor: "#F87171", color: "#991B1B" }}>
+            <div
+              className="ai-safety-disclaimer"
+              style={{
+                backgroundColor: "#FEE2E2",
+                borderColor: "#F87171",
+                color: "#991B1B",
+              }}
+            >
               <AlertTriangle size={18} style={{ flexShrink: 0 }} />
               <div>{cameraError || uploadError}</div>
             </div>
@@ -286,11 +309,18 @@ export default function AIScan() {
                 className="camera-video"
               />
               <div className="camera-controls">
-                <button onClick={capturePhoto} className="btn btn-primary btn-lg">
+                <button
+                  onClick={capturePhoto}
+                  className="btn btn-primary btn-lg"
+                >
                   <Camera size={20} />
                   <span>Snap Photo & Scan</span>
                 </button>
-                <button onClick={stopCamera} className="btn btn-outline" style={{ backgroundColor: "#ffffff" }}>
+                <button
+                  onClick={stopCamera}
+                  className="btn btn-outline"
+                  style={{ backgroundColor: "#ffffff" }}
+                >
                   Cancel
                 </button>
               </div>
@@ -312,7 +342,9 @@ export default function AIScan() {
               className={`upload-dropzone ${isDragging ? "dragging" : ""}`}
               role="button"
               tabIndex={0}
-              onClick={() => document.getElementById("file-upload-input")?.click()}
+              onClick={() =>
+                document.getElementById("file-upload-input")?.click()
+              }
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
@@ -329,13 +361,19 @@ export default function AIScan() {
               </div>
               <div>
                 <div className="dropzone-title">
-                  {isDragging ? "Drop device image to scan" : "Click to upload or drag an image here"}
+                  {isDragging
+                    ? "Drop device image to scan"
+                    : "Click to upload or drag an image here"}
                 </div>
-                <div className="dropzone-subtitle">Supports JPG, PNG, WEBP of laptops, phones, cables, and components</div>
+                <div className="dropzone-subtitle">
+                  JPG, PNG or WEBP. Works best with phones, keyboards, mice,
+                  batteries, circuit boards, printers, TVs, microwaves and
+                  washing machines
+                </div>
               </div>
               <span className="badge-demo">
                 <Sparkles size={12} />
-                <span>AI Prediction Simulator</span>
+                <span>AI-Powered Detection</span>
               </span>
             </div>
           )}
@@ -343,7 +381,11 @@ export default function AIScan() {
           {/* Image Preview with Laser Scanning Animation Overlay */}
           {imagePreviewUrl && (
             <div className="preview-container">
-              <img src={imagePreviewUrl} alt="Uploaded Device Preview" className="preview-image" />
+              <img
+                src={imagePreviewUrl}
+                alt="Uploaded Device Preview"
+                className="preview-image"
+              />
 
               {/* Laser Line Overlay during active scan */}
               {isScanning && (
@@ -365,7 +407,12 @@ export default function AIScan() {
               <p style={{ fontWeight: 600, color: "var(--color-dark)" }}>
                 Extracting visual features & computing classification scores...
               </p>
-              <p style={{ fontSize: "0.85rem", color: "var(--color-text-muted)" }}>
+              <p
+                style={{
+                  fontSize: "0.85rem",
+                  color: "var(--color-text-muted)",
+                }}
+              >
                 Evaluating device footprint, ports, and chassis contours
               </p>
             </div>
@@ -375,10 +422,25 @@ export default function AIScan() {
           {scanResult && !isScanning && (
             <div className="ai-results-panel">
               <div className="ai-header-badge">
-                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                  <CheckCircle size={20} style={{ color: "var(--color-primary)" }} />
-                  <h3 style={{ fontSize: "1.15rem", color: "var(--color-dark)" }}>AI Scan Prediction Ready</h3>
-                  <span className="badge-demo">Demo AI Model</span>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.5rem",
+                  }}
+                >
+                  <CheckCircle
+                    size={20}
+                    style={{ color: "var(--color-primary)" }}
+                  />
+                  <h3
+                    style={{ fontSize: "1.15rem", color: "var(--color-dark)" }}
+                  >
+                    AI Scan Prediction Ready
+                  </h3>
+                  {scanResult.isDemo && (
+                    <span className="badge-demo">Demo AI Model</span>
+                  )}
                 </div>
                 <div className="ai-confidence-pill">
                   <Sparkles size={14} />
@@ -386,6 +448,56 @@ export default function AIScan() {
                 </div>
               </div>
 
+              {/* Recognized Device Display */}
+              <div
+                style={{
+                  marginTop: "0.75rem",
+                  marginBottom: "1.25rem",
+                  padding: "0.85rem 1rem",
+                  background: "#F0FDF4",
+                  border: "1px solid #BBF7D0",
+                  borderRadius: "10px",
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: "0.8rem",
+                    color: "#64748B",
+                    fontWeight: 600,
+                    letterSpacing: "0.04em",
+                  }}
+                >
+                  RECOGNIZED DEVICE
+                </div>
+                <div
+                  style={{
+                    fontSize: "1.1rem",
+                    fontWeight: 700,
+                    color: "#14532D",
+                    marginTop: "0.25rem",
+                  }}
+                >
+                  {itemName || "Unknown Device"}
+                </div>
+              </div>
+
+              {scanResult.lowConfidence && (
+                <div
+                  className="ai-safety-disclaimer"
+                  style={{
+                    backgroundColor: "#FEF3C7",
+                    borderColor: "#FCD34D",
+                    color: "#92400E",
+                  }}
+                >
+                  <AlertTriangle size={18} style={{ flexShrink: 0 }} />
+                  <div>
+                    I'm not very sure about this one. My best guess is{" "}
+                    <strong>{scanResult.guess}</strong> ({scanResult.confidence}
+                    %). Please check the category below.
+                  </div>
+                </div>
+              )}
               {/* Informational advice box */}
               <div className="handling-advice-box">
                 <div className="handling-title">
@@ -393,23 +505,41 @@ export default function AIScan() {
                   <span>Recommended Handling & Preparation</span>
                 </div>
                 <div>{scanResult.suggestedHandling}</div>
+                <div style={{ marginTop: "0.5rem", fontSize: "0.85rem" }}>
+                  Always remove loose batteries and tape their terminals before
+                  pickup.
+                </div>
               </div>
 
               {/* Safety Disclaimer */}
               <div className="ai-safety-disclaimer">
                 <AlertTriangle size={18} style={{ flexShrink: 0 }} />
                 <div>
-                  <strong>Academic Disclaimer:</strong> {scanResult.safetyDisclaimer}
+                  <strong>Academic Disclaimer:</strong>{" "}
+                  {scanResult.safetyDisclaimer}
                 </div>
               </div>
 
               {/* Editable Form for user correction */}
               <div style={{ marginBottom: "1rem" }}>
-                <h4 style={{ fontSize: "0.95rem", marginBottom: "0.5rem", color: "var(--color-dark)" }}>
+                <h4
+                  style={{
+                    fontSize: "0.95rem",
+                    marginBottom: "0.5rem",
+                    color: "var(--color-dark)",
+                  }}
+                >
                   Review & Confirm Hardware Details
                 </h4>
-                <p style={{ fontSize: "0.85rem", color: "var(--color-text-secondary)", marginBottom: "1rem" }}>
-                  You can modify the recognized category or specify the exact brand/model before scheduling collection.
+                <p
+                  style={{
+                    fontSize: "0.85rem",
+                    color: "var(--color-text-secondary)",
+                    marginBottom: "1rem",
+                  }}
+                >
+                  You can modify the recognized category or specify the exact
+                  brand/model before scheduling collection.
                 </p>
               </div>
 
@@ -433,7 +563,9 @@ export default function AIScan() {
                     className="input-control"
                   >
                     {ITEM_CATEGORIES.map((cat) => (
-                      <option key={cat} value={cat}>{cat}</option>
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -445,16 +577,31 @@ export default function AIScan() {
                     onChange={(e) => setCondition(e.target.value)}
                     className="input-control"
                   >
-                    <option value="Non-functional / For Scrap">Non-functional / For Scrap</option>
-                    <option value="Powers on / Partially Working">Powers on / Partially Working</option>
-                    <option value="Functional / Cosmetic Wear">Functional / Cosmetic Wear</option>
-                    <option value="Untested / Salvaged Parts">Untested / Salvaged Parts</option>
+                    <option value="Non-functional / For Scrap">
+                      Non-functional / For Scrap
+                    </option>
+                    <option value="Powers on / Partially Working">
+                      Powers on / Partially Working
+                    </option>
+                    <option value="Functional / Cosmetic Wear">
+                      Functional / Cosmetic Wear
+                    </option>
+                    <option value="Untested / Salvaged Parts">
+                      Untested / Salvaged Parts
+                    </option>
                   </select>
                 </div>
               </div>
 
               {/* Action Buttons */}
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "1rem", marginTop: "1.5rem" }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "flex-end",
+                  gap: "1rem",
+                  marginTop: "1.5rem",
+                }}
+              >
                 <button
                   type="button"
                   onClick={handleContinueToPickup}
@@ -471,4 +618,3 @@ export default function AIScan() {
     </PageContainer>
   );
 }
-
