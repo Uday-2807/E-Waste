@@ -486,3 +486,10 @@
     flex: 1;
   }
 }
+
+/* Hide the summary sidebar on phones and tablets */
+@media (max-width: 991px) {
+  .pickup-summary-sidebar {
+    display: none;
+  }
+}

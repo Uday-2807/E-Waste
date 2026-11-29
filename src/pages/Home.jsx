@@ -6,13 +6,12 @@ import {
   ShieldCheck,
   FileCheck2,
   ShoppingBag,
-  Sparkles,
   ArrowRight,
   CheckCircle2,
   Cpu,
   Layers,
   Recycle,
-  Scale
+  Scale,
 } from "lucide-react";
 import SectionHeading from "../components/SectionHeading";
 import FeatureCard from "../components/FeatureCard";
@@ -31,17 +30,14 @@ export default function Home() {
         <div className="container">
           <div className="hero-grid">
             <div className="hero-content">
-              <div className="hero-badge">
-                <Sparkles size={14} />
-                <span>Student Academic Project &bull; Circular Economy</span>
-              </div>
               <h1 className="hero-title">
                 Your old electronics. <span>A greener future.</span>
               </h1>
               <p className="hero-description">
-                Transform electronic waste into sustainable opportunity. EcoLoop combines
-                AI device recognition, educational data sanitization, doorstep recycling logistics,
-                and a circular marketplace for tested reusable computer components.
+                Transform electronic waste into sustainable opportunity. EcoLoop
+                combines AI device recognition, educational data sanitization,
+                doorstep recycling logistics, and a circular marketplace for
+                tested reusable computer components.
               </p>
 
               <div className="hero-actions">
@@ -87,7 +83,9 @@ export default function Home() {
                 <div className="hero-float-badge">
                   <div>
                     <div className="float-badge-title">AI Smart Sorting</div>
-                    <div className="float-badge-sub">Computer Vision Device Intake</div>
+                    <div className="float-badge-sub">
+                      Computer Vision Device Intake
+                    </div>
                   </div>
                   <Link to="/scan" className="btn btn-primary btn-sm">
                     Scan Now
@@ -107,25 +105,25 @@ export default function Home() {
               icon={Cpu}
               value="12,480+"
               label="Devices Collected"
-              note="Illustrative demo metric"
+
             />
             <StatCard
               icon={Layers}
               value="4,920+"
               label="Components Reused"
-              note="Illustrative demo metric"
+
             />
             <StatCard
               icon={Truck}
               value="8,350+"
               label="Pickups Completed"
-              note="Illustrative demo metric"
+
             />
             <StatCard
               icon={Scale}
               value="18.4 Tons"
               label="E-Waste Diverted"
-              note="Illustrative demo metric"
+
             />
           </div>
         </div>
@@ -203,7 +201,8 @@ export default function Home() {
               <div className="step-number">1</div>
               <h4 className="step-title">Scan Device</h4>
               <p className="step-desc">
-                Take a photo or upload an image to identify category and condition using AI.
+                Take a photo or upload an image to identify category and
+                condition using AI.
               </p>
             </div>
 
@@ -211,7 +210,8 @@ export default function Home() {
               <div className="step-number">2</div>
               <h4 className="step-title">Sanitize Data</h4>
               <p className="step-desc">
-                Follow our interactive OS checklists to safely back up and wipe personal accounts.
+                Follow our interactive OS checklists to safely back up and wipe
+                personal accounts.
               </p>
             </div>
 
@@ -227,7 +227,8 @@ export default function Home() {
               <div className="step-number">4</div>
               <h4 className="step-title">Recycler Audit</h4>
               <p className="step-desc">
-                Authorized facilities inspect, dismantle, and test components for salvage.
+                Authorized facilities inspect, dismantle, and test components
+                for salvage.
               </p>
             </div>
 
@@ -235,7 +236,8 @@ export default function Home() {
               <div className="step-number">5</div>
               <h4 className="step-title">Reuse & Certify</h4>
               <p className="step-desc">
-                Working components enter the marketplace; non-reusable materials yield green certificates.
+                Working components enter the marketplace; non-reusable materials
+                yield green certificates.
               </p>
             </div>
           </div>
@@ -245,7 +247,16 @@ export default function Home() {
       {/* 5. Featured Marketplace Components */}
       <section className="featured-section">
         <div className="container">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "2rem", flexWrap: "wrap", gap: "1rem" }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-end",
+              marginBottom: "2rem",
+              flexWrap: "wrap",
+              gap: "1rem",
+            }}
+          >
             <SectionHeading
               eyebrow="Circular Marketplace"
               title="Tested Salvaged Components"
@@ -265,20 +276,30 @@ export default function Home() {
                     src={item.image}
                     onError={(e) => {
                       e.currentTarget.onerror = null;
-                      e.currentTarget.src = item.fallbackImage || "/images/ram.svg";
+                      e.currentTarget.src =
+                        item.fallbackImage || "/images/ram.svg";
                     }}
                     alt={item.name}
                     className="product-image"
                     loading="lazy"
                   />
-                  <span className="product-badge-condition">{item.condition}</span>
+                  <span className="product-badge-condition">
+                    {item.condition}
+                  </span>
                 </div>
                 <div className="product-content">
                   <span className="product-category-tag">{item.category}</span>
-                  <h4 className="product-name" title={item.name}>{item.name}</h4>
+                  <h4 className="product-name" title={item.name}>
+                    {item.name}
+                  </h4>
                   <div className="product-footer">
-                    <span className="product-price">{formatINR(item.price)}</span>
-                    <Link to={`/marketplace/${item.id}`} className="btn btn-primary btn-sm">
+                    <span className="product-price">
+                      {formatINR(item.price)}
+                    </span>
+                    <Link
+                      to={`/marketplace/${item.id}`}
+                      className="btn btn-primary btn-sm"
+                    >
                       Details
                     </Link>
                   </div>
@@ -295,15 +316,28 @@ export default function Home() {
           <div className="cta-banner">
             <h2>Ready to Clear Your Tech Clutter?</h2>
             <p>
-              Join thousands of conscious citizens and college makers preventing toxic heavy metals
-              from entering groundwater. Schedule your doorstep e-waste collection in under 2 minutes.
+              Join thousands of conscious citizens and college makers preventing
+              toxic heavy metals from entering groundwater. Schedule your
+              doorstep e-waste collection in under 2 minutes.
             </p>
             <div className="cta-actions">
-              <Link to="/pickup" className="btn btn-secondary btn-lg" style={{ backgroundColor: "#ffffff", color: "#143B26" }}>
+              <Link
+                to="/pickup"
+                className="btn btn-secondary btn-lg"
+                style={{ backgroundColor: "#ffffff", color: "#143B26" }}
+              >
                 <Truck size={18} />
                 <span>Schedule a Pickup</span>
               </Link>
-              <Link to="/scan" className="btn btn-outline btn-lg" style={{ borderColor: "rgba(255,255,255,0.4)", color: "#ffffff" }}>
+              <Link
+                to="/scan"
+                className="btn btn-secondary btn-lg"
+                style={{
+                  backgroundColor: "#ffffff",
+                  color: "#143B26",
+                  border: "1px solid #ffffff",
+                }}
+              >
                 <ScanLine size={18} />
                 <span>Try AI Scan</span>
               </Link>
@@ -314,4 +348,3 @@ export default function Home() {
     </div>
   );
 }
-

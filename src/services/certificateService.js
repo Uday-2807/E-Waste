@@ -5,7 +5,6 @@
 import { supabase } from "../lib/supabaseClient.js";
 import { getItem, setItem, STORAGE_KEYS } from "./storageService.js";
 import { SAMPLE_CERTIFICATES } from "../data/sampleCertificates.js";
-import { jsPDF } from "jspdf";
 
 function initCertificates() {
   const existing = getItem(STORAGE_KEYS.CERTIFICATES, null);
@@ -135,8 +134,9 @@ export function issueCertificate(pickupId, details) {
 /**
  * Downloads a client-side formatted PDF for the given certificate
  */
-export function downloadCertificatePDF(cert) {
+export async function downloadCertificatePDF(cert) {
   try {
+    const { jsPDF } = await import("jspdf");
     const doc = new jsPDF({
       orientation: "portrait",
       unit: "mm",

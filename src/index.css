@@ -13,12 +13,14 @@
   --color-yellow-light: #FEF9C3;
   --color-yellow-soft: #FFFDF0;
   --color-yellow-glow: rgba(234, 179, 8, 0.25);
+  --glow-green: #22C55E;
 
-  /* Backgrounds */
+  /* Backgrounds & Circuit Tile */
   --color-bg-base: #FFFFFF;
   --color-bg: #F7FCF8;
-  --color-card: rgba(255, 255, 255, 0.92);
+  --color-card: #FFFFFF;
   --color-card-solid: #FFFFFF;
+  --circuit-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%231F8A4C' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 24 H38 V52'/%3E%3Ccircle cx='38' cy='55' r='3'/%3E%3Ccircle cx='72' cy='20' r='2.5'/%3E%3Cpath d='M74.5 20 H116 V48'/%3E%3Ccircle cx='116' cy='51' r='3'/%3E%3Cpath d='M160 24 H140 V70'/%3E%3Ccircle cx='140' cy='73' r='2.5'/%3E%3Cpath d='M48 0 V14 H58'/%3E%3Ccircle cx='61' cy='14' r='2.5'/%3E%3Cpath d='M48 160 V126 H24'/%3E%3Ccircle cx='21' cy='126' r='2.5'/%3E%3Ccircle cx='18' cy='92' r='2.5'/%3E%3Cpath d='M20.5 92 H64 V74 H90'/%3E%3Ccircle cx='93' cy='74' r='3'/%3E%3Ccircle cx='78' cy='108' r='2.5'/%3E%3Cpath d='M78 110.5 V136 H112'/%3E%3Ccircle cx='115' cy='136' r='3'/%3E%3Ccircle cx='134' cy='102' r='2.5'/%3E%3Cpath d='M134 104.5 V140 H148'/%3E%3Ccircle cx='151' cy='140' r='2.5'/%3E%3C/g%3E%3C/svg%3E");
   
   /* Text */
   --color-text-main: #1A3326;
@@ -46,12 +48,8 @@
   --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   
   /* Gradients */
-  --gradient-bg-page: radial-gradient(1200px circle at 15% 10%, rgba(209, 250, 229, 0.6) 0%, transparent 55%),
-                      radial-gradient(900px circle at 85% 15%, rgba(254, 240, 138, 0.45) 0%, transparent 50%),
-                      radial-gradient(1000px circle at 50% 85%, rgba(220, 252, 231, 0.5) 0%, transparent 60%),
-                      linear-gradient(180deg, #FFFFFF 0%, #F8FCF8 30%, #FFFEF7 70%, #F5FBF6 100%);
-                      
-  --gradient-hero: linear-gradient(135deg, rgba(239, 251, 242, 0.9) 0%, rgba(254, 249, 195, 0.7) 50%, rgba(255, 255, 255, 0.95) 100%);
+  --gradient-bg-page: #FFFFFF;
+  --gradient-hero: #FFFFFF;
   --gradient-cta: linear-gradient(135deg, #123524 0%, #1F8A4C 60%, #CA8A04 100%);
   --gradient-badge: linear-gradient(135deg, #EFFBF2 0%, #FEF9C3 100%);
   --gradient-accent: linear-gradient(135deg, #1F8A4C 0%, #22C55E 60%, #EAB308 100%);
@@ -70,6 +68,7 @@
   --radius-md: 12px;
   --radius-lg: 18px;
   --radius-xl: 26px;
+  --radius-2xl: 32px;
   --radius-full: 9999px;
 
   /* Smooth Elastic Transitions */
@@ -87,8 +86,7 @@
 
 html {
   font-family: var(--font-body);
-  background: var(--gradient-bg-page);
-  background-attachment: fixed;
+  background-color: var(--color-bg);
   color: var(--color-text-main);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -100,7 +98,103 @@ body {
   display: flex;
   flex-direction: column;
   overflow-x: hidden;
-  background: transparent;
+  background-color: var(--color-bg);
+}
+
+/* Base circuit-board pattern layer at 8% opacity */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image: var(--circuit-tile);
+  background-size: 160px 160px;
+  background-repeat: repeat;
+  opacity: 0.08;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Pointer-following circuit glow overlay */
+.circuit-glow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Halo layer: soft green glow around the pointer */
+.circuit-glow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle 240px at var(--x, -999px) var(--y, -999px),
+    rgba(34, 197, 94, 0.16) 0%,
+    transparent 100%
+  );
+}
+
+/* Lines layer: bright green circuit lines revealed near the cursor */
+.circuit-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--glow-green);
+  opacity: 0.8;
+  -webkit-mask-image: var(--circuit-tile),
+    radial-gradient(circle 180px at var(--x, -999px) var(--y, -999px), black 0%, transparent 100%);
+  mask-image: var(--circuit-tile),
+    radial-gradient(circle 180px at var(--x, -999px) var(--y, -999px), black 0%, transparent 100%);
+  -webkit-mask-size: 160px 160px, 100% 100%;
+  mask-size: 160px 160px, 100% 100%;
+  -webkit-mask-repeat: repeat, no-repeat;
+  mask-repeat: repeat, no-repeat;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+/* Disable pointer glow on touch devices and when reduced motion is preferred */
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .circuit-glow {
+    display: none;
+  }
+}
+
+/* Keep main page content, footer, cards, and forms above the background layers */
+.main-content,
+.footer {
+  position: relative;
+  z-index: 1;
+}
+
+body :is(
+  .card,
+  .feature-card,
+  .stat-card,
+  .step-card,
+  .product-card,
+  .hero-visual-card,
+  .pickup-form-card,
+  .summary-sticky-card,
+  .pickup-history-section,
+  .pickup-success-card,
+  .pickups-table-wrap,
+  .scan-card,
+  .auth-wrapper,
+  .dashboard-card,
+  .action-card-btn,
+  .device-nav-card,
+  .guide-main-card,
+  .marketplace-toolbar,
+  .details-layout,
+  .cart-items-card,
+  .checkout-sidebar,
+  .cert-card,
+  .cert-document-wrapper,
+  .empty-state,
+  .modal-content
+) {
+  background-color: #FFFFFF;
 }
 
 #root {
