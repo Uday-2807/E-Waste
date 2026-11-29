@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 
@@ -147,10 +146,7 @@ export default function Dashboard() {
           <Link
             to="/scan"
             className="btn btn-outline btn-sm"
-            style={{
-              borderColor: "rgba(255,255,255,0.4)",
-              color: "#ffffff"
-            }}
+            style={{ backgroundColor: "#ffffff", color: "#143B26" }}
           >
             <ScanLine size={16} />
             <span>AI Scan</span>
