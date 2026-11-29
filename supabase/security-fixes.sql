@@ -1,3 +1,4 @@
+
 BEGIN;
 
 -- 1. Add requested_role column
@@ -5,8 +6,8 @@ ALTER TABLE public.profiles
 ADD COLUMN IF NOT EXISTS requested_role TEXT
 CHECK (requested_role IN ('Customer', 'Recycler'));
 
--- 2. Secure signup: new accounts always start as Customer
--- Recycler access is stored as a request, not granted automatically.
+-- 2. Secure signup: every new account starts as Customer.
+-- Recycler access is recorded as a request only.
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -37,12 +38,7 @@ BEGIN
             ELSE 'Customer'
         END
     )
-    ON CONFLICT (id) DO UPDATE
-    SET
-        full_name = EXCLUDED.full_name,
-        organization = EXCLUDED.organization,
-        requested_role = EXCLUDED.requested_role,
-        updated_at = NOW();
+    ON CONFLICT (id) DO NOTHING;
 
     RETURN NEW;
 END;
@@ -87,8 +83,6 @@ DROP POLICY IF EXISTS
 "Users view own certificates; recyclers and admins view all"
 ON public.certificates;
 
--- Customers can view only their own certificates.
--- Recyclers and admins can view all certificates.
 CREATE POLICY
 "Users view own certificates; recyclers and admins view all"
 ON public.certificates
