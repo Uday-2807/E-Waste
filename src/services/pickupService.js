@@ -4,6 +4,7 @@ import { getItem, setItem, STORAGE_KEYS } from "./storageService.js";
 
 const mapPickup = (p) => ({
   id: p.id,
+  userId: p.user_id,
   itemName: p.item_name,
   category: p.category,
   brandModel: p.brand_model,
@@ -30,7 +31,9 @@ const mapPickup = (p) => ({
 
 function requireSupabase() {
   if (!supabase) {
-    throw new Error("Supabase is not configured. Check your environment variables.");
+    throw new Error(
+      "Supabase is not configured. Check your environment variables."
+    );
   }
 }
 
@@ -40,18 +43,30 @@ async function requireUser() {
   const { data, error } = await supabase.auth.getUser();
 
   if (error) throw error;
-  if (!data?.user) throw new Error("Please log in to continue.");
+  if (!data?.user) {
+    throw new Error("Please log in to continue.");
+  }
 
   return data.user;
+}
+
+async function getCurrentProfile(userId) {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, role, full_name, organization")
+    .eq("id", userId)
+    .single();
+
+  if (error) throw error;
+  if (!data) throw new Error("User profile not found.");
+
+  return data;
 }
 
 function updateLocalCache(pickups) {
   setItem(STORAGE_KEYS.PICKUPS, pickups);
 }
 
-/**
- * Fetch records allowed by the current user's Supabase RLS policies.
- */
 export async function fetchPickupsAsync() {
   requireSupabase();
 
@@ -68,10 +83,6 @@ export async function fetchPickupsAsync() {
   return mapped;
 }
 
-/**
- * Retained for existing synchronous read-only callers.
- * Do not use this as the source of truth for new operations.
- */
 export function getAllPickups() {
   return getItem(STORAGE_KEYS.PICKUPS, []);
 }
@@ -81,7 +92,7 @@ export function getPickupById(id) {
 }
 
 /**
- * Create a pickup and wait for Supabase confirmation.
+ * Create a pickup owned by the authenticated customer.
  */
 export async function createPickup(formData) {
   const user = await requireUser();
@@ -121,7 +132,10 @@ export async function createPickup(formData) {
   if (error) throw error;
 
   const created = mapPickup(data);
-  const cached = getAllPickups().filter((p) => p.id !== created.id);
+  const cached = getAllPickups().filter(
+    (pickup) => pickup.id !== created.id
+  );
+
   updateLocalCache([created, ...cached]);
 
   return created;
@@ -129,10 +143,10 @@ export async function createPickup(formData) {
 
 /**
  * Cancel only a pickup that is still Requested or Scheduled.
- * Supabase RLS must enforce ownership.
+ * Ownership must be enforced by Supabase RLS.
  */
 export async function cancelPickup(id) {
-  await requireUser();
+  const user = await requireUser();
 
   const { data, error } = await supabase
     .from("pickups")
@@ -142,11 +156,13 @@ export async function cancelPickup(id) {
       notes: "Cancelled by user via EcoLoop portal."
     })
     .eq("id", id)
+    .eq("user_id", user.id)
     .in("status", ["Requested", "Scheduled"])
     .select("*")
     .maybeSingle();
 
   if (error) throw error;
+
   if (!data) {
     throw new Error(
       "Pickup could not be cancelled. It may already be processed or you may not own this request."
@@ -154,19 +170,33 @@ export async function cancelPickup(id) {
   }
 
   const updated = mapPickup(data);
-  const cached = getAllPickups().map((p) =>
-    p.id === id ? updated : p
+  const cached = getAllPickups().map((pickup) =>
+    pickup.id === id ? updated : pickup
   );
+
   updateLocalCache(cached);
 
   return updated;
 }
 
 /**
- * Update pickup status. Recycler/Admin permissions must be enforced by RLS.
+ * Update pickup status.
+ *
+ * When a Recycler first dispatches an unassigned pickup,
+ * automatically assign that pickup to the logged-in Recycler.
+ *
+ * Later transitions are restricted to that assigned Recycler.
+ * Admins retain their authorized management capability.
+ *
+ * Supabase RLS must also enforce these permissions.
  */
-export async function updatePickupStatus(id, newStatus, extraDetails = {}) {
-  await requireUser();
+export async function updatePickupStatus(
+  id,
+  newStatus,
+  extraDetails = {}
+) {
+  const user = await requireUser();
+  const profile = await getCurrentProfile(user.id);
 
   const allowedTransitions = {
     Requested: "Scheduled",
@@ -178,41 +208,79 @@ export async function updatePickupStatus(id, newStatus, extraDetails = {}) {
     throw new Error("Invalid pickup status.");
   }
 
+  const isRecycler = profile.role === "Recycler";
+  const isAdmin = profile.role === "Admin";
+
+  if (!isRecycler && !isAdmin) {
+    throw new Error(
+      "Only authorized Recyclers or Admins can update pickup status."
+    );
+  }
+
+  const previousStatus = Object.keys(allowedTransitions).find(
+    (status) => allowedTransitions[status] === newStatus
+  );
+
   const updatePayload = {
     status: newStatus,
     can_cancel: false,
     updated_at: new Date().toISOString()
   };
 
-  if (extraDetails.recyclerName) {
-    updatePayload.recycler_name = extraDetails.recyclerName;
-  }
   if (extraDetails.notes) {
     updatePayload.notes = extraDetails.notes;
   }
-  if (extraDetails.certificateId) {
-    updatePayload.certificate_id = extraDetails.certificateId;
-  }
 
-  const { data, error } = await supabase
+  let query = supabase
     .from("pickups")
     .update(updatePayload)
     .eq("id", id)
-    .eq("status", Object.keys(allowedTransitions).find(
-      (status) => allowedTransitions[status] === newStatus
-    ))
+    .eq("status", previousStatus);
+
+  if (isRecycler) {
+    const recyclerName =
+      profile.organization ||
+      profile.full_name ||
+      "Authorized Recycler";
+
+    // First dispatch: claim an unassigned pickup.
+    if (previousStatus === "Requested") {
+      updatePayload.recycler_id = user.id;
+      updatePayload.recycler_name = recyclerName;
+
+      query = supabase
+        .from("pickups")
+        .update(updatePayload)
+        .eq("id", id)
+        .eq("status", "Requested")
+        .or(
+          `recycler_id.is.null,recycler_id.eq.${user.id}`
+        );
+    } else {
+      // Subsequent actions: only the assigned Recycler
+      // can collect and verify this pickup.
+      query = query.eq("recycler_id", user.id);
+    }
+  }
+
+  const { data, error } = await query
     .select("*")
     .maybeSingle();
 
   if (error) throw error;
+
   if (!data) {
-    throw new Error("Pickup status was not updated. Check permissions and current status.");
+    throw new Error(
+      "Pickup status was not updated. It may already be assigned to another Recycler, its status may have changed, or Supabase permissions may have blocked the operation."
+    );
   }
 
   const updated = mapPickup(data);
-  const cached = getAllPickups().map((p) =>
-    p.id === id ? updated : p
+
+  const cached = getAllPickups().map((pickup) =>
+    pickup.id === id ? updated : pickup
   );
+
   updateLocalCache(cached);
 
   return updated;
