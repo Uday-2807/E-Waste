@@ -72,7 +72,7 @@ export default function Dashboard() {
             <Plus size={16} />
             <span>Schedule Pickup</span>
           </Link>
-          <Link to="/scan" className="btn btn-outline btn-sm" style={{ borderColor: "rgba(255,255,255,0.4)", color: "#ffffff" }}>
+          <Link to="/scan" className="btn btn-outline btn-sm" style={{ backgroundColor: "#ffffff", color: "#143B26" }}>
             <ScanLine size={16} />
             <span>AI Scan</span>
           </Link>
