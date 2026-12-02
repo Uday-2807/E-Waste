@@ -249,3 +249,33 @@ EcoLoop is an academic engineering project demonstrating e-waste collection work
 ---
 
 *EcoLoop — Engineering clean tech solutions for a circular tomorrow.*
+
+## Gmail SMTP Notifications and Recycler Approval
+
+Email is sent by the separate Node notification server in `server/notification-server.mjs`. Gmail SMTP credentials and the Supabase service-role key stay on that server; they must never be put in a `VITE_*` variable, frontend source, or a committed real `.env` file.
+
+### One-time Supabase setup
+
+1. Review `supabase/migrations/202612020001_secure_recycler_approvals_and_email_preferences.sql`.
+2. Apply it manually in the Supabase SQL Editor when ready. It creates the durable Recycler request table, Admin-only review RPC, and per-Admin login-alert preferences. This project change does not run the migration.
+3. Ensure at least one trusted profile already has `role = 'Admin'`. Do not grant Admin through public signup or client-side profile editing.
+
+New Recycler signups remain Customers until an Admin approves them. The signup metadata creates a pending application. Approval changes the profile role through the checked RPC; rejecting keeps the account a Customer. RLS permits applicants to read their own request and Admins to review requests.
+
+### Gmail and server setup
+
+1. Use a dedicated Gmail account, enable 2-Step Verification, and create a Google App Password. Do not use the account's normal password.
+2. Copy `server/.env.example` to `server/.env`. Fill in the Supabase URL, publishable/anon key, server-only service-role key, Gmail SMTP username, and App Password. The server strips spaces from the App Password.
+3. Set `APP_ORIGINS` to the exact browser origin(s) of the Vite app, comma-separated. For local development, `http://localhost:5173` is the usual value.
+4. In the frontend `.env`, set `VITE_NOTIFICATION_API_URL=http://localhost:8787`. This URL is public; it contains no credential.
+5. Run `npm install`, then start the mail server with `npm run start:notifications` and the frontend with `npm run dev`.
+
+For a hosted demo, run the Node server on a trusted host that supports outbound SMTP and HTTPS. Configure the same server variables in that host's secret manager, use the deployed HTTPS URL for `VITE_NOTIFICATION_API_URL`, and allow only the deployed frontend origins. Never deploy the service-role key or Gmail App Password with the Vite app.
+
+Successful sign-ins trigger a user email and an Admin alert (subject to each Admin's stored ON/OFF preference). The Admin dashboard preference affects Admin alerts; it does not disable a user's own sign-in security email. Admin approval and rejection send the applicant an email. If mail delivery fails after a role decision, the Supabase decision remains saved and the dashboard reports the delivery error.
+
+### Notification checks
+
+- Run `npm run test:notifications` for the isolated server helper tests.
+- Run `npm test` and `npm run build` for existing service tests and the frontend build.
+- The notification server requires a configured Gmail account and Supabase project for an end-to-end sign-in or approval email check.

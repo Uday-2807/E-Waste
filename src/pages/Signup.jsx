@@ -70,11 +70,8 @@ export default function Signup() {
         return;
       }
 
-      if (role === "Recycler") {
-        navigate("/recycler-dashboard", { replace: true });
-      } else {
-        navigate("/dashboard", { replace: true });
-      }
+      // Recycler requests remain Customer accounts until an Admin approves them.
+      navigate("/dashboard", { replace: true });
     } catch (err) {
       setError(err.message || "Failed to register. Please try again.");
     } finally {
@@ -174,6 +171,11 @@ export default function Signup() {
               <option value="Customer">Citizen / Individual Contributor</option>
               <option value="Recycler">Authorized E-Waste Recycler</option>
             </select>
+            {role === "Recycler" && (
+              <p style={{ marginTop: "0.5rem", fontSize: "0.82rem", color: "var(--color-text-muted)" }}>
+                Recycler access stays pending until an Admin approves your facility request.
+              </p>
+            )}
           </div>
 
           {role === "Recycler" && (

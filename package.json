@@ -7,15 +7,19 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node test-services.mjs"
+    "test": "node test-services.mjs",
+    "test:notifications": "node --test server/notification-server.test.mjs",
+    "start:notifications": "node server/notification-server.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
     "jspdf": "^2.5.2",
     "lucide-react": "^0.475.0",
+    "nodemailer": "^6.10.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.28.0"
+    "react-router-dom": "^6.28.0",
+    "dotenv": "^16.4.7"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",

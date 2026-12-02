@@ -11,6 +11,7 @@ import {
 import PageContainer from "../components/PageContainer";
 import { useAuth } from "../hooks/useAuth";
 import { isValidEmail } from "../utils/validation";
+import { notifyLogin } from "../services/notificationService.js";
 import "../styles/auth.css";
 
 export default function Login() {
@@ -45,6 +46,7 @@ export default function Login() {
       const res = await login(email, password);
 
       if (res.success && res.user) {
+        void notifyLogin();
         routeUser(res.user);
       } else {
         setError(res.error || "Invalid email or password.");
