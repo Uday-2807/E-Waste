@@ -11,6 +11,7 @@ import LoadingSpinner from "./components/LoadingSpinner";
 
 // Pages (Home eager for fast initial paint; secondary routes lazy-loaded)
 import Home from "./pages/Home";
+import ChatBot from "./components/ChatBot";
 const AIScan = lazy(() => import("./pages/AIScan"));
 const Pickup = lazy(() => import("./pages/Pickup"));
 const MyPickups = lazy(() => import("./pages/MyPickups"));
@@ -102,6 +103,7 @@ export default function App() {
           </div>
 
           <Footer />
+          <ChatBot />
         </div>
       </AuthProvider>
     </BrowserRouter>
