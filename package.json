@@ -9,9 +9,11 @@
     "preview": "vite preview",
     "test": "node test-services.mjs",
     "test:notifications": "node --test server/notification-server.test.mjs",
-    "start:notifications": "node server/notification-server.mjs"
+    "start:notifications": "node server/notification-server.mjs",
+    "start:chat": "node server/chat-server.mjs"
   },
   "dependencies": {
+    "@google/genai": "^3.7.0",
     "@supabase/supabase-js": "^2.119.2",
     "cors": "^2.8.6",
     "dotenv": "^16.6.1",
