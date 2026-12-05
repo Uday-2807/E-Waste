@@ -500,3 +500,53 @@
     min-height: 220px;
   }
 }
+
+
+/* Center upload and camera buttons */
+.scan-options-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  width: 100%;
+}
+
+/* Keep buttons evenly aligned */
+.scan-options-row > button {
+  margin-left: 0 !important;
+}
+
+/* Keep camera preview centered */
+.camera-view-container {
+  width: min(100%, 850px);
+  margin: 1.5rem auto;
+}
+
+
+
+/* Open Camera button - normal state */
+.scan-options-row .btn-secondary {
+  background: #ffffff !important;
+  background-image: none !important;
+  color: var(--color-dark) !important;
+  border: 1px solid #e2e8f0;
+  box-shadow: none;
+  transition: all 0.25s ease;
+}
+
+/* Open Camera button - hover effect */
+.scan-options-row .btn-secondary:hover {
+  background: #ffffff !important;
+  background-image: none !important;
+  color: #1f8a4c !important;
+  border-color: #1f8a4c !important;
+  box-shadow: 0 6px 18px rgba(31, 138, 76, 0.12);
+  transform: translateY(-3px);
+}
+
+/* Keyboard accessibility */
+.scan-options-row .btn-secondary:focus-visible {
+  outline: 2px solid #22c55e;
+  outline-offset: 3px;
+}
