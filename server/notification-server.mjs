@@ -1,10 +1,11 @@
-``
+
 import dotenv from "dotenv";
 dotenv.config({ path: new URL("./.env", import.meta.url) });
 
 import http from "node:http";
 import nodemailer from "nodemailer";
 import { createClient } from "@supabase/supabase-js";
+import { GoogleGenAI, Type } from "@google/genai";
 
 import {
   escapeHtml,
@@ -80,6 +81,8 @@ const sender =
   process.env.GMAIL_FROM || process.env.GMAIL_SMTP_USER;
 
 const loginThrottle = new Map();
+
+
 
 // --------------------------------------------------
 // Response helpers

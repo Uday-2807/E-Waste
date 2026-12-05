@@ -15,24 +15,24 @@ app.use(
         ],
     })
 );
-app.use(express.json());
+app.use(express.json({ limit: "8mb" }));
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 // If the first model is busy, the server tries the next one.
 // Use the exact model names shown in Google AI Studio.
 const MODELS = [
-  "gemini-3.8-flash",
-  "gemini-3.7-flash",
-  "gemini-3.5-flash-lite",
-  "gemini-2.5-flash-lite",
+    "gemini-3.8-flash",
+    "gemini-3.7-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-2.5-flash-lite",
 ];
 
 const SYSTEM_PROMPT =
     "You are Reco, the EcoLoop assistant. You help people with e-waste recycling, " +
     "safe handling of batteries and electronics, wiping personal data, and " +
     "booking pickups on EcoLoop. Keep answers short and simple. " +
-    "If a question is not about these topics, politely say you can only help with e-waste."+
+    "If a question is not about these topics, politely say you can only help with e-waste." +
     "Reply in the language the user writes in";
 
 app.get("/", (req, res) => {
@@ -90,6 +90,178 @@ app.post("/chat", async (req, res) => {
 
     res.json({ reply: reply });
 });
+
+
+// RECO - Independent Physical Condition Analysis
+
+app.post("/reco/inspect", async (req, res) => {
+    try {
+        const { image, mimeType } = req.body;
+
+        // Validate image input
+        if (!image || !mimeType) {
+            return res.status(400).json({
+                error: "Image and MIME type are required."
+            });
+        }
+
+        const allowedTypes = [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ];
+
+        if (!allowedTypes.includes(mimeType)) {
+            return res.status(400).json({
+                error: "Unsupported image format."
+            });
+        }
+
+        // Validate encoded image size (maximum 5 MB decoded)
+        const imageBuffer = Buffer.from(image, "base64");
+
+        if (
+            imageBuffer.length > 5 * 1024 * 1024 ||
+            imageBuffer.length === 0 ||
+            imageBuffer.toString("base64") !== image
+        ) {
+            return res.status(400).json({
+                error: "Invalid image or image exceeds 5 MB."
+            });
+        }
+
+
+        const prompt = `
+You are RECO, an AI-powered visual physical condition assessor for electronic devices in the EcoLoop e-waste management platform.
+
+Your task is to inspect the provided device image and assess ONLY its visible external physical condition.
+
+IMPORTANT: Be objective, conservative, and consistent. Do not exaggerate damage.
+
+CLASSIFY THE DEVICE INTO EXACTLY ONE OF THESE FIVE CONDITIONS:
+
+1. Excellent
+- No visible physical damage.
+- Device appears clean and well-maintained.
+- No noticeable scratches, cracks, dents, or broken components.
+
+2. Good
+- Minor cosmetic wear.
+- Small scratches, slight discoloration, or minor surface marks.
+- Device structure and visible components remain intact.
+- Minor cosmetic damage MUST NOT result in Poor.
+
+3. Fair
+- Noticeable cosmetic damage.
+- Multiple scratches, moderate dents, worn surfaces, or small cracks.
+- Device remains mostly structurally intact.
+- Damage is more significant than ordinary cosmetic wear but does not indicate severe physical destruction.
+
+4. Poor
+- Significant visible physical damage.
+- Major cracks, broken casing, damaged buttons, missing external components, or substantial structural damage.
+- Damage must be clearly more serious than ordinary scratches or minor dents.
+
+5. Critical
+- Severe physical destruction.
+- Extensive shattering, heavily fragmented casing, multiple missing components, or major structural disintegration.
+- Use this classification only when the visible destruction is extreme.
+
+CLASSIFICATION RULES:
+
+- Never classify a device as Poor merely because it has scratches.
+- Small scratches or minor cosmetic marks should generally be Good.
+- Moderate cosmetic damage should generally be Fair.
+- Poor requires clearly significant physical damage.
+- Critical is reserved for extreme destruction.
+- Assess the overall visible condition, not one isolated minor imperfection.
+- Do not assume internal hardware damage, electrical faults, or functionality issues from appearance alone.
+- Do not invent damage that cannot be seen in the image.
+- If the image is unclear or important areas are not visible, acknowledge this limitation in the summary.
+- Identify the device type based on visible evidence.
+- Describe only observable physical characteristics.
+
+OUTPUT REQUIREMENTS:
+
+Return ONLY valid JSON in this exact structure:
+
+{
+  "deviceType": "Identified device name",
+  "condition": "Excellent | Good | Fair | Poor | Critical",
+  "summary": "A concise explanation of the overall visible physical condition.",
+  "observations": [
+    "First visible observation",
+    "Second visible observation",
+    "Third visible observation"
+  ]
+}
+
+Additional output rules:
+- The condition must be exactly one of the five defined levels.
+- Provide 2 to 5 observations.
+- Observations must describe actual visible details.
+- Avoid exaggerated or dramatic language.
+- Do not include repair recommendations, market value, pricing, or internal diagnostics.
+- Do not include Markdown formatting or text outside the JSON.
+`;
+
+
+        const response = await ai.models.generateContent({
+            model: "gemini-3.5-flash-lite",
+            contents: [
+                {
+                    role: "user",
+                    parts: [
+                        { text: prompt },
+                        {
+                            inlineData: {
+                                mimeType: mimeType,
+                                data: image
+                            }
+                        }
+                    ]
+                }
+            ],
+            config: {
+                responseMimeType: "application/json"
+            }
+        });
+
+        const assessment = JSON.parse(response.text);
+
+        const validConditions = [
+            "Excellent",
+            "Good",
+            "Fair",
+            "Poor"
+        ];
+
+        if (
+            !validConditions.includes(assessment.condition) ||
+            typeof assessment.deviceType !== "string" ||
+            typeof assessment.summary !== "string" ||
+            !Array.isArray(assessment.observations) ||
+            !assessment.observations.every(
+                item => typeof item === "string"
+            )
+        ) {
+            throw new Error("Invalid assessment response.");
+        }
+
+        res.json({
+            success: true,
+            assessment
+        });
+
+    } catch (error) {
+        console.error("RECO inspection error:", error);
+
+        res.status(500).json({
+            error: "RECO could not analyze this image. Please try again."
+        });
+    }
+});
+
 
 app.listen(8788, () => {
     console.log("Chat server running on http://localhost:8788");

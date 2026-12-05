@@ -301,3 +301,160 @@
   box-shadow: 0 4px 12px rgba(234, 179, 8, 0.12);
 }
 
+
+/* =========================================
+   RECO Physical Condition Analysis
+========================================= */
+
+.scan-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+}
+
+.scan-layout .scan-card {
+  width: 100%;
+}
+
+.reco-panel {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 1.5rem;
+  background: var(--color-white, #ffffff);
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: 16px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+}
+
+.reco-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e2e8f0;
+  color: var(--color-primary);
+}
+
+.reco-panel-header h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--color-dark);
+}
+
+.reco-panel-header p {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.reco-empty,
+.reco-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 150px;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.reco-empty p,
+.reco-loading p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.reco-loading .spinner {
+  width: 30px;
+  height: 30px;
+}
+
+.reco-results {
+  padding-top: 1.25rem;
+}
+
+.reco-device-type {
+  display: inline-block;
+  margin-bottom: 1rem;
+  padding: 0.4rem 0.8rem;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.reco-condition {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 10px;
+}
+
+.reco-condition span {
+  color: #475569;
+  font-size: 0.9rem;
+}
+
+.reco-condition strong {
+  color: #166534;
+  font-size: 1rem;
+}
+
+.reco-summary,
+.reco-observations {
+  margin-top: 1.25rem;
+}
+
+.reco-summary h4,
+.reco-observations h4 {
+  margin: 0 0 0.6rem;
+  color: var(--color-dark);
+  font-size: 0.95rem;
+}
+
+.reco-summary p,
+.reco-observations p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.reco-observations ul {
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--color-text-secondary);
+}
+
+.reco-observations li {
+  margin-bottom: 0.5rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.reco-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  color: #991b1b;
+}
+
+.reco-error p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
