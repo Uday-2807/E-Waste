@@ -32,7 +32,8 @@ const SYSTEM_PROMPT =
     "You are Reco, the EcoLoop assistant. You help people with e-waste recycling, " +
     "safe handling of batteries and electronics, wiping personal data, and " +
     "booking pickups on EcoLoop. Keep answers short and simple. " +
-    "If a question is not about these topics, politely say you can only help with e-waste.";
+    "If a question is not about these topics, politely say you can only help with e-waste."+
+    "Reply in the language the user writes in";
 
 app.get("/", (req, res) => {
     res.send("Chat server is running!");
