@@ -165,3 +165,95 @@ export async function analyzeDeviceImage(file) {
     timestamp: new Date().toISOString()
   };
 }
+
+
+const RECO_URL =
+  import.meta.env.VITE_RECO_API_URL || "http://localhost:8788";
+
+const RECO_TIMEOUT_MS = 60000;
+
+// Convert an image File into Base64
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      const result = reader.result;
+
+      if (typeof result !== "string" || !result.includes(",")) {
+        reject(new Error("Could not process the image."));
+        return;
+      }
+
+      resolve(result.split(",")[1]);
+    };
+
+    reader.onerror = () => {
+      reject(new Error("Failed to read the uploaded image."));
+    };
+
+    reader.readAsDataURL(file);
+  });
+}
+
+// RECO: Analyze visible physical condition independently
+export async function analyzeRecoCondition(file) {
+  if (!file) {
+    throw new Error("No image provided for RECO analysis.");
+  }
+
+  // Reuse the existing image resizing function
+  const smallFile = await resizeImage(file, 1024);
+
+  if (!["image/jpeg", "image/png", "image/webp"].includes(smallFile.type)) {
+    throw new Error("RECO supports JPEG, PNG and WEBP images.");
+  }
+
+  // Convert resized image to Base64
+  const base64Image = await fileToBase64(smallFile);
+
+  const controller = new AbortController();
+
+  const timer = setTimeout(
+    () => controller.abort(),
+    RECO_TIMEOUT_MS
+  );
+
+  try {
+    const response = await fetch(`${RECO_URL}/reco/inspect`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        image: base64Image,
+        mimeType: smallFile.type
+      }),
+      signal: controller.signal
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || !data.success) {
+      throw new Error(
+        data.error || "RECO could not analyze the image."
+      );
+    }
+
+    return data.assessment;
+
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw new Error("RECO analysis timed out. Please try again.");
+    }
+
+    if (error instanceof TypeError) {
+      throw new Error("Could not connect to the RECO server.");
+    }
+
+    throw error;
+
+  } finally {
+    clearTimeout(timer);
+  }
+}
