@@ -45,21 +45,51 @@ export default function AIScan() {
   const [category, setCategory] = useState("Laptop");
   const [condition, setCondition] = useState("Non-functional / For Scrap");
 
-  // Refs for camera
+  // Camera refs
   const videoRef = useRef(null);
   const streamRef = useRef(null);
 
-  // Cleanup object URLs and camera streams on unmount
+  // Attach camera stream after React renders the video element
+  useEffect(() => {
+    if (!cameraActive || !videoRef.current || !streamRef.current) {
+      return;
+    }
+
+    const video = videoRef.current;
+
+    video.srcObject = streamRef.current;
+
+    video.play().catch((error) => {
+      console.error("Camera preview error:", error);
+      setCameraError("Unable to start camera preview.");
+    });
+
+    return () => {
+      video.pause();
+      video.srcObject = null;
+    };
+  }, [cameraActive]);
+
+  // Revoke old image preview URLs
   useEffect(() => {
     return () => {
       if (imagePreviewUrl) {
         URL.revokeObjectURL(imagePreviewUrl);
       }
-      stopCamera();
     };
   }, [imagePreviewUrl]);
 
-  // Shared file processor for file picker and drag-and-drop
+  // Stop camera tracks when component unmounts
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
+    };
+  }, []);
+
+  // Shared file processor
   const processImageFile = (file) => {
     if (!file) return;
 
@@ -74,9 +104,8 @@ export default function AIScan() {
 
     setUploadError(null);
     setCameraError(null);
-    stopCamera();
 
-    if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+    stopCamera();
 
     const objectUrl = URL.createObjectURL(file);
 
@@ -96,7 +125,7 @@ export default function AIScan() {
     e.target.value = "";
   };
 
-  // Handle drag-and-drop events
+  // Drag and drop
   const handleDragEnter = (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -174,43 +203,46 @@ export default function AIScan() {
     setCameraError(null);
     setScanResult(null);
 
-    // Clear previous RECO results
     setRecoResult(null);
     setRecoError(null);
     setIsRecoAnalyzing(false);
 
-    if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+    if (imagePreviewUrl) {
+      URL.revokeObjectURL(imagePreviewUrl);
+    }
 
     setImagePreviewUrl(null);
     setSelectedFile(null);
 
     try {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error(
-          "Camera API is not supported in this browser environment."
-        );
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error("Camera API is not supported.");
+      }
+
+      // Stop any previously active stream
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
       }
 
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
-          facingMode: "environment",
+          facingMode: "user",
           width: { ideal: 1280 },
           height: { ideal: 720 },
         },
+        audio: false,
       });
 
       streamRef.current = stream;
 
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-      }
-
+      // React renders the video before the stream is attached
       setCameraActive(true);
     } catch (err) {
-      console.warn("Camera access denied or unavailable:", err);
+      console.error("Camera initialization error:", err);
 
       setCameraError(
-        "Camera permission denied or camera device not detected. You can upload an image file instead."
+        "Unable to start camera. Please check your camera device and permissions."
       );
 
       setCameraActive(false);
@@ -219,35 +251,53 @@ export default function AIScan() {
 
   // Capture Photo from Camera
   const capturePhoto = () => {
-    if (!videoRef.current) return;
-
     const video = videoRef.current;
+
+    if (!video || video.readyState < 2 || !video.videoWidth) {
+      setCameraError("Camera is not ready yet. Please wait and try again.");
+      return;
+    }
+
     const canvas = document.createElement("canvas");
 
-    canvas.width = video.videoWidth || 640;
-    canvas.height = video.videoHeight || 480;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
 
     const ctx = canvas.getContext("2d");
+
+    if (!ctx) {
+      setCameraError("Unable to capture the camera image.");
+      return;
+    }
+
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-    canvas.toBlob((blob) => {
-      if (!blob) return;
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          setCameraError("Photo capture failed. Please try again.");
+          return;
+        }
 
-      const file = new File([blob], "camera-capture.jpg", {
-        type: "image/jpeg",
-      });
+        const file = new File([blob], "camera-capture.jpg", {
+          type: "image/jpeg",
+        });
 
-      const previewUrl = URL.createObjectURL(file);
+        const previewUrl = URL.createObjectURL(file);
 
-      stopCamera();
+        stopCamera();
 
-      setSelectedFile(file);
-      setImagePreviewUrl(previewUrl);
+        setSelectedFile(file);
+        setImagePreviewUrl(previewUrl);
+        setCameraError(null);
 
-      // Run both analyses
-      runScanAnalysis(file);
-      runRecoAnalysis(file);
-    }, "image/jpeg");
+        // Run both analyses
+        runScanAnalysis(file);
+        runRecoAnalysis(file);
+      },
+      "image/jpeg",
+      0.92
+    );
   };
 
   // Stop Camera
@@ -264,12 +314,15 @@ export default function AIScan() {
   const resetScanner = () => {
     stopCamera();
 
-    if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+    if (imagePreviewUrl) {
+      URL.revokeObjectURL(imagePreviewUrl);
+    }
 
     setSelectedFile(null);
     setImagePreviewUrl(null);
     setScanResult(null);
     setUploadError(null);
+    setCameraError(null);
     setItemName("");
 
     setRecoResult(null);
@@ -306,10 +359,8 @@ export default function AIScan() {
         />
 
         <div className="scan-layout">
-
           {/* EXISTING AI SCANNER */}
           <div className="scan-card">
-
             {/* Top Options Bar */}
             <div className="scan-options-row">
               <button
@@ -703,7 +754,7 @@ export default function AIScan() {
             )}
           </div>
 
-          {/* NEW RECO CONDITION PANEL */}
+          {/* RECO CONDITION PANEL */}
           <aside className="reco-panel">
             <div className="reco-panel-header">
               <div>

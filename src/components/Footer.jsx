@@ -70,7 +70,7 @@ export default function Footer() {
         {/* Bottom */}
         <div className="footer-bottom">
           <div>
-            &copy; {new Date().getFullYear()} EcoLoop Circular Technologies. Built with React & Vite.
+            &copy; {new Date().getFullYear()} EcoLoop 
           </div>
           <div>
             Designed with <Heart size={13} style={{ color: "#E53E3E", display: "inline" }} /> for sustainable engineering.
