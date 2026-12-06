@@ -1,281 +1,283 @@
-# EcoLoop — E-Waste Management & Circular Economy Platform
+# EcoLoop – AI-Powered E-Waste Management Platform
 
-> **Academic Capstone Project — Second-Year Engineering**  
-> A web platform for responsible electronic waste collection, recycling workflows, component reuse, and sustainability tracking.
+EcoLoop is a web-based e-waste management platform designed to make responsible electronic waste disposal easier. It combines AI-powered device identification, physical condition assessment, and a guided pickup-request experience.
 
-## 1. Project Overview
+## 🚀 Key Features
 
-**EcoLoop** is a web-based e-waste management platform designed to support the transition toward a circular economy. It connects customers, recycling facilities, and administrators through role-based workflows.
+- **AI Device Scanner:** Identifies electronic devices from uploaded images.
+- **RECO Condition Analysis:** Independently analyzes the visible physical condition of electronic devices.
+- **Camera Integration:** Capture device images directly through the browser.
+- **Image Upload:** Upload images or drag and drop them into the scanner.
+- **Condition Classification:** Classifies visible physical condition into five levels.
+- **Handling Guidance:** Provides relevant handling information for scanned devices.
+- **Pickup Integration:** Allows users to review device details and continue to the pickup workflow.
 
-### Core Features
+## 🤖 AI Device Scanner
 
-1. **AI Smart Device Scan** — Device image scanning and categorization through the AI service integration.
-2. **Doorstep E-Waste Pickup** — Pickup scheduling, tracking, and cancellation.
-3. **Data-Wipe Guidelines** — Operating-system-specific guidance for preparing devices for safe handover.
-4. **Circular Component Marketplace** — Browse and manage reusable electronic components.
-5. **Recycling Certificates** — Generate, store, view, and download disposal certificates as PDFs.
-6. **Role-Based Dashboards** — Separate interfaces for Customers, Recyclers, and Admins.
+The AI Device Scanner identifies electronic devices using image-based AI analysis.
 
-## 2. Technology Stack
+It provides:
 
-| Layer | Technology |
-|---|---|
-| Frontend | React 18 |
-| Build tool | Vite |
-| Routing | React Router DOM |
-| Backend and database | Supabase |
-| Database | PostgreSQL |
-| Authentication | Supabase Auth |
-| Authorization | Supabase Row-Level Security |
-| Styling | CSS3 |
-| Icons | Lucide React |
-| PDF generation | jsPDF |
-| AI service | Python-based service and model artifacts in `ai-service/` |
+- Recognized device name.
+- Device category.
+- Prediction confidence.
+- Suggested handling instructions.
+- Editable device information before proceeding to pickup.
 
-## 3. Installation and Execution
+## ✨ RECO – Physical Condition Analysis
+
+RECO is an independent visual condition assessment system integrated into the AI Scanner.
+
+It analyzes the same uploaded or captured image used by the primary AI scanner.
+
+RECO focuses exclusively on visible external physical damage, including:
+
+- Scratches and surface marks.
+- Cracks and broken casing.
+- Dents and structural damage.
+- Corrosion and rust.
+- Missing or damaged external components.
+
+### Condition Classification
+
+RECO classifies devices into five condition levels:
+
+| Condition | Description                                                                |
+| --------- | -------------------------------------------------------------------------- |
+| Excellent | No significant visible physical damage.                                    |
+| Good      | Minor cosmetic wear, such as light scratches or surface marks.             |
+| Fair      | Noticeable cosmetic damage, moderate dents, or limited cracking.           |
+| Poor      | Significant physical damage, such as major cracks or broken casing.        |
+| Critical  | Extreme physical destruction, extensive shattering, or missing components. |
+
+### RECO Analysis Output
+
+Each assessment provides:
+
+- Identified device type.
+- Overall physical condition.
+- Condition summary.
+- List of visible physical observations.
+
+**Important:** RECO performs visual assessment only. It cannot verify internal hardware health, electrical safety, or device functionality from an image.
+
+## 🏗️ AI Scanning Workflow
+
+1. User uploads an image or captures a photo using the camera.
+2. The selected image is sent to two independent analysis workflows.
+3. The primary AI scanner identifies the electronic device.
+4. RECO analyzes its visible physical condition.
+5. Both results are displayed to the user.
+6. The user reviews and edits the recognized device details.
+7. The user proceeds to the pickup workflow.
+
+The primary AI scanner and RECO operate independently. A RECO analysis failure should not prevent the primary scanner from working.
+
+## 🛠️ Technology Stack
+
+| Technology         | Purpose                                |
+| ------------------ | -------------------------------------- |
+| React              | Frontend user interface                |
+| Vite               | Frontend development and build tooling |
+| JavaScript         | Application logic                      |
+| CSS                | Styling and responsive layouts         |
+| Node.js            | Backend runtime                        |
+| Express.js         | Backend API                            |
+| Google Gemini API  | RECO visual condition analysis         |
+| Browser Media APIs | Camera access and image capture        |
+| Git & GitHub       | Version control                        |
+
+## 📁 Important Project Files
+
+```text
+src/
+├── pages/
+│   └── AIScan.jsx
+├── services/
+│   └── aiservice.js
+└── styles/
+    └── scan.css
+
+server/
+└── chat-server.mjs
+```
+
+### File Responsibilities
+
+- `AIScan.jsx` – Handles image uploads, camera capture, AI scanning, and RECO result display.
+- `aiservice.js` – Handles communication with the AI analysis services.
+- `scan.css` – Contains scanner and RECO interface styling.
+- `chat-server.mjs` – Implements the RECO backend endpoint and Gemini integration.
+
+## ⚙️ Getting Started
 
 ### Prerequisites
 
-- Node.js 18 or higher
-- npm 9 or higher
-- Supabase project
-- Python environment if running the AI service
+- Node.js
+- npm
+- Git
+- Google Gemini API key
 
-### Frontend Setup
-
-Clone the repository:
+### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/Uday-2807/E-Waste.git
-cd E-Waste
+git clone <YOUR_GITHUB_REPOSITORY_URL>
+cd <YOUR_PROJECT_FOLDER>
 ```
 
-Install dependencies:
+### 2. Install Dependencies
 
 ```bash
 npm install
 ```
 
-Configure environment variables:
+### 3. Configure Environment Variables
 
-```bash
-cp .env.example .env
-```
+Create the required `.env` files and configure the environment variables used by the application.
 
-Add the required Supabase project URL and anon key to `.env`:
+Frontend example:
 
 ```env
-VITE_SUPABASE_URL=your_supabase_project_url
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+VITE_RECO_API_URL=http://localhost:8788
 ```
 
-Run the database setup:
+If the primary AI scanner uses a separate API URL, configure that variable as defined in `aiservice.js`.
 
-1. Open your Supabase project.
-2. Navigate to SQL Editor.
-3. Execute the database schema from `supabase/schema.sql`.
-4. Verify that the required tables and Row-Level Security policies are configured.
+Backend example, if the server reads `GEMINI_API_KEY`:
 
-Start the development server:
+```env
+GEMINI_API_KEY=your_gemini_api_key
+```
+
+Never expose private API keys in frontend code.
+
+### 4. Start the Frontend
 
 ```bash
 npm run dev
 ```
 
-Build for production:
+### 5. Start the RECO Backend
+
+From the project root:
 
 ```bash
-npm run build
+node server/chat-server.mjs
 ```
 
-Open the local URL displayed by Vite in the terminal.
-
-### AI Service
-
-The repository includes an `ai-service/` directory containing the Python service and model artifacts.
-
-The AI service must be configured and running separately for AI scanning to work. Follow the service's actual dependency and startup instructions before enabling the integration. Do not assume that starting the React frontend also starts the AI service.
-
-## 4. User Roles
-
-| Role | Main responsibilities |
-|---|---|
-| Customer | Schedule pickups, track requests, and view certificates |
-| Recycler | Manage pickup processing, verify devices, and issue certificates |
-| Admin | Access administrative dashboards and oversee platform activity |
-
-User roles are managed through Supabase profiles and protected application routes.
-
-> **Security:** New users should receive the intended default role through the backend profile creation process. Privileged roles must not be granted through unrestricted client-side registration.
-
-## 5. Main Application Modules
-
-### A. AI Smart Scan
-
-- Device image upload and scanning interface.
-- Device categorization and handling guidance.
-- Integration with the separate AI service.
-- Scan results can support the pickup workflow.
-
-### B. Pickup Management
-
-- Customer pickup scheduling.
-- Pickup tracking using unique references.
-- Pickup status management.
-- Pickup cancellation workflow.
-- Recycler verification workflow.
-
-### C. Data-Wipe Guidelines
-
-Provides educational device sanitization guidance for:
-
-- Windows
-- macOS
-- Android
-- iOS
-- External storage
-
-These guides are informational and should not be treated as a substitute for certified data-destruction procedures.
-
-### D. Circular Component Marketplace
-
-- Browse reusable electronic components.
-- View component details.
-- Filter and search inventory.
-- Manage cart items.
-- Access the checkout workflow.
-
-**Implementation note:** Marketplace inventory and order persistence should be considered separately from the verified Supabase pickup and certificate workflows. Do not assume all checkout operations are fully persisted in the database.
-
-### E. Recycling Certificates
-
-The certificate workflow supports:
-
-1. Pickup verification by a recycler.
-2. Certificate generation.
-3. Certificate storage in Supabase.
-4. Certificate retrieval in the Certificates page.
-5. PDF download.
-
-Certificates contain available device, customer, recycler, and verification information. Fields without supplied data are displayed as not recorded rather than being populated with invented values.
-
-## 6. Backend Architecture
-
-### Supabase
-
-EcoLoop uses Supabase for:
-
-- User authentication.
-- User profiles and role information.
-- Pickup records.
-- Certificate records.
-- Database access controlled through Row-Level Security.
-
-The database schema and policies are maintained in:
+The RECO backend runs locally at:
 
 ```text
-supabase/schema.sql
+http://localhost:8788 
 ```
 
-### Certificate Workflow
+Keep the frontend and backend running in separate terminals during development.
 
-The certificate service:
+## 🔌 RECO API
 
-- Validates the pickup before issuing a certificate.
-- Checks for an existing certificate associated with the pickup.
-- Generates a certificate identifier.
-- Generates a SHA-256 verification hash.
-- Inserts the certificate into Supabase.
-- Supports client-side PDF generation and download.
+### POST `/reco/inspect`
 
-### AI Architecture
+This endpoint receives an image and performs visual physical condition analysis using Gemini.
 
-The AI service is maintained separately from the React frontend. Its availability and successful connection are required for live AI scanning.
+**Request body:**
 
-## 7. Project Directory Overview
-
-```text
-E-Waste/
-├── ai-service/
-│   ├── main.py
-│   ├── e_waste_classifier.keras
-│   └── e_waste_classifier.onnx
-├── public/
-├── src/
-│   ├── components/
-│   ├── hooks/
-│   ├── lib/
-│   ├── pages/
-│   ├── services/
-│   ├── styles/
-│   └── utils/
-├── supabase/
-│   └── schema.sql
-├── .env.example
-├── package.json
-├── vite.config.js
-└── README.md
+```json
+{
+  "image": "<base64-encoded-image>",
+  "mimeType": "image/jpeg"
+}
 ```
 
-This is a high-level overview; individual files may change as development continues.
+**Successful response example:**
 
-## 8. Testing and Verification
+```json
+{
+  "success": true,
+  "assessment": {
+    "deviceType": "Computer mouse",
+    "condition": "Good",
+    "summary": "The device has minor visible cosmetic wear.",
+    "observations": [
+      "A few light scratches are visible.",
+      "The external casing appears intact."
+    ]
+  }
+}
+```
 
-The following workflows have been tested during development:
+The example illustrates the response structure; actual results depend on the submitted image.
 
-- Customer pickup submission and tracking.
-- Pickup cancellation.
-- Recycler pickup status updates.
-- Certificate generation and Supabase insertion.
-- Certificate retrieval after page reload.
-- Certificate PDF download.
-- Marketplace and Admin dashboard workflows.
+## 🧪 Testing Checklist
 
-AI service availability should be tested independently because it depends on the separate Python service.
+### AI Scanner
 
-## 9. Future Improvements
+- Upload a valid device image.
+- Verify device identification.
+- Verify the predicted category and confidence.
+- Confirm handling guidance is displayed.
+- Test editing device details.
+- Verify navigation to the pickup workflow.
 
-- Complete persistent marketplace order management.
-- Strengthen certificate verification and public verification access.
-- Add validated recycler licensing and sanitization records.
-- Improve environmental impact calculations using traceable data.
-- Complete AI service deployment and integration.
-- Expand automated testing and security validation.
+### Camera
 
-## 10. Academic Project Disclaimer
+- Grant browser camera permission.
+- Open the camera and verify the live preview.
+- Capture a device image.
+- Confirm the captured image is analyzed.
+- Verify the camera stops when closed.
 
-EcoLoop is an academic engineering project demonstrating e-waste collection workflows, recycling management, and circular economy concepts. It is not a substitute for regulatory certification, professional data destruction, or legally authorized waste processing.
+### RECO
 
----
+- Test a device in excellent condition.
+- Test a device with minor scratches.
+- Test a device with moderate cosmetic damage.
+- Test a device with significant structural damage.
+- Test a severely damaged device.
+- Verify condition summaries and observations.
+- Confirm RECO failures do not interrupt the primary scanner.
 
-*EcoLoop — Engineering clean tech solutions for a circular tomorrow.*
+## 🔐 Security Considerations
 
-## Gmail SMTP Notifications and Recycler Approval
+- Keep API keys and credentials on the backend.
+- Never commit `.env` files.
+- Validate image types and payload sizes.
+- Configure CORS for trusted frontend origins.
+- Use HTTPS in production.
+- Avoid exposing private credentials in logs or frontend code.
 
-Email is sent by the separate Node notification server in `server/notification-server.mjs`. Gmail SMTP credentials and the Supabase service-role key stay on that server; they must never be put in a `VITE_*` variable, frontend source, or a committed real `.env` file.
+Recommended `.gitignore` entries:
 
-### One-time Supabase setup
+```gitignore
+node_modules/
+.env
+.env.*
+!.env.example
+dist/
+```
 
-1. Review `supabase/migrations/202612020001_secure_recycler_approvals_and_email_preferences.sql`.
-2. Apply it manually in the Supabase SQL Editor when ready. It creates the durable Recycler request table, Admin-only review RPC, and per-Admin login-alert preferences. This project change does not run the migration.
-3. Ensure at least one trusted profile already has `role = 'Admin'`. Do not grant Admin through public signup or client-side profile editing.
+## ⚠️ Known Limitations
 
-New Recycler signups remain Customers until an Admin approves them. The signup metadata creates a pending application. Approval changes the profile role through the checked RPC; rejecting keeps the account a Customer. RLS permits applicants to read their own request and Admins to review requests.
+- RECO can assess only visible physical damage.
+- Image quality, lighting, and camera angle can affect results.
+- AI-generated assessments may contain inaccuracies.
+- Visual condition does not establish internal hardware functionality.
+- Results should be reviewed by users rather than treated as certified inspections.
 
-### Gmail and server setup
+## 🔮 Future Enhancements
 
-1. Use a dedicated Gmail account, enable 2-Step Verification, and create a Google App Password. Do not use the account's normal password.
-2. Copy `server/.env.example` to `server/.env`. Fill in the Supabase URL, publishable/anon key, server-only service-role key, Gmail SMTP username, and App Password. The server strips spaces from the App Password.
-3. Set `APP_ORIGINS` to the exact browser origin(s) of the Vite app, comma-separated. For local development, `http://localhost:5173` is the usual value.
-4. In the frontend `.env`, set `VITE_NOTIFICATION_API_URL=http://localhost:8787`. This URL is public; it contains no credential.
-5. Run `npm install`, then start the mail server with `npm run start:notifications` and the frontend with `npm run dev`.
+- Improved image-quality validation.
+- More accurate condition classification through labelled datasets.
+- Better handling of uncertain visual assessments.
+- Production monitoring and API rate limiting.
+- Further development of RECO into a role-aware operational assistant.
+- Enhanced pickup tracking and operational analytics.
 
-For a hosted demo, run the Node server on a trusted host that supports outbound SMTP and HTTPS. Configure the same server variables in that host's secret manager, use the deployed HTTPS URL for `VITE_NOTIFICATION_API_URL`, and allow only the deployed frontend origins. Never deploy the service-role key or Gmail App Password with the Vite app.
+## 🤝 Contributing
 
-Successful sign-ins trigger a user email and an Admin alert (subject to each Admin's stored ON/OFF preference). The Admin dashboard preference affects Admin alerts; it does not disable a user's own sign-in security email. Admin approval and rejection send the applicant an email. If mail delivery fails after a role decision, the Supabase decision remains saved and the dashboard reports the delivery error.
+1. Create a branch for your changes.
+2. Keep modifications scoped to the relevant feature.
+3. Test changes locally.
+4. Do not commit secrets or credentials.
+5. Submit a pull request describing the changes.
 
-### Notification checks
 
-- Run `npm run test:notifications` for the isolated server helper tests.
-- Run `npm test` and `npm run build` for existing service tests and the frontend build.
-- The notification server requires a configured Gmail account and Supabase project for an end-to-end sign-in or approval email check.
