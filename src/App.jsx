@@ -1,6 +1,12 @@
+
 import React, { useEffect, Suspense, lazy } from "react";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
-import { AuthProvider } from "./hooks/useAuth";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  useLocation,
+} from "react-router-dom";
+import { AuthProvider, useAuth } from "./hooks/useAuth";
 
 // Components
 import Navbar from "./components/Navbar";
@@ -8,10 +14,11 @@ import Footer from "./components/Footer";
 import ProtectedRoute from "./components/ProtectedRoute";
 import CircuitGlow from "./components/CircuitGlow";
 import LoadingSpinner from "./components/LoadingSpinner";
-
-// Pages (Home eager for fast initial paint; secondary routes lazy-loaded)
-import Home from "./pages/Home";
 import ChatBot from "./components/ChatBot";
+
+// Pages
+import Home from "./pages/Home";
+
 const AIScan = lazy(() => import("./pages/AIScan"));
 const Pickup = lazy(() => import("./pages/Pickup"));
 const MyPickups = lazy(() => import("./pages/MyPickups"));
@@ -31,30 +38,38 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 
 import "./App.css";
 
-// Helper component to scroll window to top on route navigation
 function ScrollToTop() {
   const { pathname } = useLocation();
+
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
+
   return null;
 }
 
-export default function App() {
+function AppLayout() {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+
+  const isAdmin = user?.role === "Admin";
+
+  // Hide the public navbar and footer only on the Admin Dashboard.
+  const isAdminDashboard =
+    isAdmin && pathname.startsWith("/admin-dashboard");
+
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <ScrollToTop />
-        <div className="app-layout">
-          <CircuitGlow />
-          {/* Top Demo Bar */}
-          
+    <>
+      <ScrollToTop />
 
-          <Navbar />
+      <div className={`app-layout ${isAdminDashboard ? "admin-app-layout" : ""}`}>
+        <CircuitGlow />
 
-          <div className="main-content">
-            <Suspense fallback={<LoadingSpinner />}>
-              <Routes>
+        {!isAdminDashboard && <Navbar />}
+
+        <div className="main-content">
+          <Suspense fallback={<LoadingSpinner />}>
+            <Routes>
               {/* Public Routes */}
               <Route path="/" element={<Home />} />
               <Route path="/scan" element={<AIScan />} />
@@ -79,6 +94,7 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+
               <Route
                 path="/recycler-dashboard"
                 element={
@@ -87,6 +103,7 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+
               <Route
                 path="/admin-dashboard"
                 element={
@@ -96,17 +113,25 @@ export default function App() {
                 }
               />
 
-              {/* 404 Route */}
               <Route path="*" element={<NotFound />} />
-              </Routes>
-            </Suspense>
-          </div>
-
-          <Footer />
-          <ChatBot />
+            </Routes>
+          </Suspense>
         </div>
+
+        {!isAdminDashboard && <Footer />}
+
+        <ChatBot />
+      </div>
+    </>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <AppLayout />
       </AuthProvider>
     </BrowserRouter>
   );
 }
-

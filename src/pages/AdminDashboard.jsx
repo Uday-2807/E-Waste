@@ -25,6 +25,7 @@ import {
   Pencil,
   Trash2,
   Save,
+  LogOut,
 } from "lucide-react";
 
 import { useAuth } from "../hooks/useAuth";
@@ -176,7 +177,7 @@ function SearchBox({ value, onChange, placeholder }) {
 }
 
 export default function AdminDashboard() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
 
   const [activePage, setActivePage] = useState("overview");
   const pageRef = useRef(null); // points to the content area
@@ -1911,15 +1912,29 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <button
-          type="button"
-          className="admin-refresh"
-          onClick={loadData}
-          disabled={loading}
-        >
-          <RefreshCw size={16} />
-          {loading ? "Refreshing..." : "Refresh data"}
-        </button>
+        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+          <button
+            type="button"
+            className="admin-refresh"
+            onClick={loadData}
+            disabled={loading}
+          >
+            <RefreshCw size={16} />
+            {loading ? "Refreshing..." : "Refresh data"}
+          </button>
+
+          <button
+            type="button"
+            className="admin-refresh"
+            onClick={async () => {
+              await logout();
+              window.location.assign("/login");
+            }}
+          >
+            <LogOut size={16} />
+            Logout
+          </button>
+        </div>
       </div>
 
       <div className="admin-page-navigation">

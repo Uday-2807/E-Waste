@@ -6,6 +6,7 @@ import React, {
 } from "react";
 
 import { supabase } from "../lib/supabaseClient.js";
+import { activateCartForUser } from "../services/marketplaceService.js";
 
 import {
   setItem,
@@ -64,6 +65,7 @@ export function AuthProvider({ children }) {
         const sessionUser = await mapSessionUser(authUser);
 
         if (mounted && currentRequest === requestId) {
+          activateCartForUser(sessionUser.id);
           setUser(sessionUser);
           setItem(STORAGE_KEYS.AUTH_USER, sessionUser);
         }
@@ -89,6 +91,7 @@ export function AuthProvider({ children }) {
 
         if (event === "SIGNED_OUT" || !session?.user) {
           requestId++;
+          activateCartForUser(null);
           setUser(null);
           removeItem(STORAGE_KEYS.AUTH_USER);
           setLoading(false);
@@ -146,6 +149,7 @@ export function AuthProvider({ children }) {
 
       const sessionUser = await mapSessionUser(data.user);
 
+      activateCartForUser(sessionUser.id);
       setUser(sessionUser);
       setItem(STORAGE_KEYS.AUTH_USER, sessionUser);
 
