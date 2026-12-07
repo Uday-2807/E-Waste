@@ -1,11 +1,30 @@
-
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Link } from "react-router-dom";
 import {
-  LayoutDashboard, Users, Truck, Building2, Scale,
-  ShoppingBag, FileCheck2, Bell, RefreshCw, Search,
-  Check, XCircle, ChevronLeft, ChevronRight, Plus,
-  Pencil, Trash2, Save
+  LayoutDashboard,
+  Users,
+  Truck,
+  Building2,
+  Scale,
+  ShoppingBag,
+  FileCheck2,
+  Bell,
+  RefreshCw,
+  Search,
+  Check,
+  XCircle,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Pencil,
+  Trash2,
+  Save,
 } from "lucide-react";
 
 import { useAuth } from "../hooks/useAuth";
@@ -15,7 +34,7 @@ import {
   fetchAdminLoginPreference,
   fetchRecyclerApplications,
   reviewRecyclerApplication,
-  saveAdminLoginPreference
+  saveAdminLoginPreference,
 } from "../services/recyclerApplicationService";
 import { notifyRecyclerReview } from "../services/notificationService.js";
 
@@ -32,7 +51,7 @@ const NAV = [
   { id: "marketplace", label: "Marketplace", icon: Scale },
   { id: "orders", label: "Orders", icon: ShoppingBag },
   { id: "certificates", label: "Certificates", icon: FileCheck2 },
-  { id: "notifications", label: "Notifications", icon: Bell }
+  { id: "notifications", label: "Notifications", icon: Bell },
 ];
 
 const date = (value) => {
@@ -51,7 +70,7 @@ const money = (value) => {
     ? amount.toLocaleString("en-IN", {
         style: "currency",
         currency: "INR",
-        maximumFractionDigits: 2
+        maximumFractionDigits: 2,
       })
     : "—";
 };
@@ -66,7 +85,9 @@ function Pagination({ page, total, onChange }) {
 
   return (
     <div className="admin-pagination">
-      <span>Showing {start}–{end} of {total}</span>
+      <span>
+        Showing {start}–{end} of {total}
+      </span>
 
       <div>
         <button
@@ -81,15 +102,11 @@ function Pagination({ page, total, onChange }) {
         {Array.from({ length: pages }, (_, index) => index + 1)
           .filter(
             (number) =>
-              number === 1 ||
-              number === pages ||
-              Math.abs(number - page) <= 1
+              number === 1 || number === pages || Math.abs(number - page) <= 1,
           )
           .map((number, index, list) => (
             <React.Fragment key={number}>
-              {index > 0 && number - list[index - 1] > 1 && (
-                <span>…</span>
-              )}
+              {index > 0 && number - list[index - 1] > 1 && <span>…</span>}
 
               <button
                 type="button"
@@ -133,9 +150,7 @@ function DataTable({ columns, rows, empty, loading }) {
           ) : (
             <tr>
               <td colSpan={columns.length} className="admin-empty">
-                {loading
-                  ? "Loading records..."
-                  : empty || "No records found."}
+                {loading ? "Loading records..." : empty || "No records found."}
               </td>
             </tr>
           )}
@@ -164,6 +179,16 @@ export default function AdminDashboard() {
   const { user } = useAuth();
 
   const [activePage, setActivePage] = useState("overview");
+  const pageRef = useRef(null); // points to the content area
+  const firstRender = useRef(true); // so we don't scroll on page load
+
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    pageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [activePage]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
   const [notice, setNotice] = useState("");
@@ -180,7 +205,7 @@ export default function AdminDashboard() {
     citizens: 0,
     pickups: 0,
     certificates: 0,
-    components: 0
+    components: 0,
   });
 
   const [notifications, setNotifications] = useState(true);
@@ -203,7 +228,7 @@ export default function AdminDashboard() {
     image: "/images/ram.svg",
     specs: "{}",
     salvaged_from: "",
-    testing_notes: ""
+    testing_notes: "",
   });
 
   const [userSearch, setUserSearch] = useState("");
@@ -223,13 +248,13 @@ export default function AdminDashboard() {
     approvals: 1,
     marketplace: 1,
     orders: 1,
-    certificates: 1
+    certificates: 1,
   });
 
   const changePage = (key, page) => {
     setPages((previous) => ({
       ...previous,
-      [key]: page
+      [key]: page,
     }));
   };
 
@@ -254,7 +279,7 @@ export default function AdminDashboard() {
       supabase
         .from("certificates")
         .select(
-          "id, pickup_id, item_name, recycler_name, issue_date, status, created_at"
+          "id, pickup_id, item_name, recycler_name, issue_date, status, created_at",
         )
         .order("created_at", { ascending: false }),
 
@@ -262,7 +287,8 @@ export default function AdminDashboard() {
 
       supabase
         .from("profiles")
-        .select(`
+        .select(
+          `
           id,
           full_name,
           email,
@@ -273,7 +299,8 @@ export default function AdminDashboard() {
           created_at,
           updated_at,
           is_active
-        `)
+        `,
+        )
         .order("created_at", { ascending: false }),
 
       supabase
@@ -284,9 +311,9 @@ export default function AdminDashboard() {
       supabase
         .from("orders")
         .select(
-          "id, user_id, tracking_number, total_amount, payment_status, status, created_at"
+          "id, user_id, tracking_number, total_amount, payment_status, status, created_at",
         )
-        .order("created_at", { ascending: false })
+        .order("created_at", { ascending: false }),
     ]);
 
     const problems = [];
@@ -296,7 +323,7 @@ export default function AdminDashboard() {
 
       if (result.status === "rejected") {
         problems.push(
-          `${label}: ${result.reason?.message || "Request failed"}`
+          `${label}: ${result.reason?.message || "Request failed"}`,
         );
         setter([]);
         return null;
@@ -322,36 +349,30 @@ export default function AdminDashboard() {
     read(5, "Orders", setOrders);
 
     const resolvedUsers =
-      results[3].status === "fulfilled" &&
-      !results[3].value?.error
+      results[3].status === "fulfilled" && !results[3].value?.error
         ? results[3].value?.data || []
         : [];
 
     const resolvedPickups =
-      results[2].status === "fulfilled" &&
-      Array.isArray(results[2].value)
+      results[2].status === "fulfilled" && Array.isArray(results[2].value)
         ? results[2].value
         : [];
 
     const resolvedCertificates =
-      results[1].status === "fulfilled" &&
-      !results[1].value?.error
+      results[1].status === "fulfilled" && !results[1].value?.error
         ? results[1].value?.data || []
         : [];
 
     const resolvedComponents =
-      results[4].status === "fulfilled" &&
-      !results[4].value?.error
+      results[4].status === "fulfilled" && !results[4].value?.error
         ? results[4].value?.data || []
         : [];
 
     setCounts({
-      citizens: resolvedUsers.filter(
-        (item) => item.role === "Customer"
-      ).length,
+      citizens: resolvedUsers.filter((item) => item.role === "Customer").length,
       pickups: resolvedPickups.length,
       certificates: resolvedCertificates.length,
-      components: resolvedComponents.length
+      components: resolvedComponents.length,
     });
 
     setErrors(problems);
@@ -362,7 +383,7 @@ export default function AdminDashboard() {
       approvals: 1,
       marketplace: 1,
       orders: 1,
-      certificates: 1
+      certificates: 1,
     });
 
     setLoading(false);
@@ -383,9 +404,7 @@ export default function AdminDashboard() {
       })
       .catch((error) => {
         if (active) {
-          setNotice(
-            error.message || "Could not load notification preference."
-          );
+          setNotice(error.message || "Could not load notification preference.");
         }
       });
 
@@ -396,7 +415,7 @@ export default function AdminDashboard() {
 
   const pending = useMemo(
     () => applications.filter((item) => item.status === "Pending"),
-    [applications]
+    [applications],
   );
 
   const filteredUsers = useMemo(() => {
@@ -412,34 +431,29 @@ export default function AdminDashboard() {
           item.role,
           item.phone,
           item.requested_role,
-          item.id
+          item.id,
         ]
           .filter(Boolean)
-          .some((value) =>
-            String(value).toLowerCase().includes(query)
-          );
+          .some((value) => String(value).toLowerCase().includes(query));
 
       const role = String(item.role || "Unknown");
 
       const matchesRole =
         userRoleFilter === "All" ||
-        (
-          userRoleFilter === "Other"
-            ? !["Customer", "Recycler", "Admin"].includes(role)
-            : role === userRoleFilter
-        );
+        (userRoleFilter === "Other"
+          ? !["Customer", "Recycler", "Admin"].includes(role)
+          : role === userRoleFilter);
 
-      const registered = item.created_at
-        ? new Date(item.created_at)
-        : null;
+      const registered = item.created_at ? new Date(item.created_at) : null;
 
       const registeredDay =
         registered && !Number.isNaN(registered.getTime())
           ? `${registered.getFullYear()}-${String(
-              registered.getMonth() + 1
-            ).padStart(2, "0")}-${String(
-              registered.getDate()
-            ).padStart(2, "0")}`
+              registered.getMonth() + 1,
+            ).padStart(2, "0")}-${String(registered.getDate()).padStart(
+              2,
+              "0",
+            )}`
           : "";
 
       const matchesFrom =
@@ -450,20 +464,9 @@ export default function AdminDashboard() {
         !userRegisteredTo ||
         (registeredDay && registeredDay <= userRegisteredTo);
 
-      return (
-        matchesQuery &&
-        matchesRole &&
-        matchesFrom &&
-        matchesTo
-      );
+      return matchesQuery && matchesRole && matchesFrom && matchesTo;
     });
-  }, [
-    users,
-    userSearch,
-    userRoleFilter,
-    userRegisteredFrom,
-    userRegisteredTo
-  ]);
+  }, [users, userSearch, userRoleFilter, userRegisteredFrom, userRegisteredTo]);
 
   const filteredPickups = useMemo(() => {
     const query = pickupSearch.trim().toLowerCase();
@@ -481,12 +484,10 @@ export default function AdminDashboard() {
         item.city,
         item.pincode,
         item.recyclerName,
-        item.status
+        item.status,
       ]
         .filter(Boolean)
-        .some((value) =>
-          String(value).toLowerCase().includes(query)
-        )
+        .some((value) => String(value).toLowerCase().includes(query)),
     );
   }, [pickups, pickupSearch]);
 
@@ -496,16 +497,9 @@ export default function AdminDashboard() {
     if (!query) return components;
 
     return components.filter((item) =>
-      [
-        item.name,
-        item.category,
-        item.seller_name,
-        item.condition
-      ]
+      [item.name, item.category, item.seller_name, item.condition]
         .filter(Boolean)
-        .some((value) =>
-          String(value).toLowerCase().includes(query)
-        )
+        .some((value) => String(value).toLowerCase().includes(query)),
     );
   }, [components, marketplaceSearch]);
 
@@ -520,12 +514,10 @@ export default function AdminDashboard() {
         item.user_id,
         item.status,
         item.tracking_number,
-        item.payment_status
+        item.payment_status,
       ]
         .filter(Boolean)
-        .some((value) =>
-          String(value).toLowerCase().includes(query)
-        )
+        .some((value) => String(value).toLowerCase().includes(query)),
     );
   }, [orders, orderSearch]);
 
@@ -533,10 +525,9 @@ export default function AdminDashboard() {
     () =>
       applications.filter(
         (item) =>
-          applicationFilter === "All" ||
-          item.status === applicationFilter
+          applicationFilter === "All" || item.status === applicationFilter,
       ),
-    [applications, applicationFilter]
+    [applications, applicationFilter],
   );
 
   const reviewApplication = async (application, approved) => {
@@ -546,9 +537,7 @@ export default function AdminDashboard() {
 
     if (
       !window.confirm(
-        `Are you sure you want to ${
-          approved ? "approve" : "reject"
-        } ${name}?`
+        `Are you sure you want to ${approved ? "approve" : "reject"} ${name}?`,
       )
     ) {
       return;
@@ -560,7 +549,7 @@ export default function AdminDashboard() {
     try {
       const result = await reviewRecyclerApplication(
         application.user_id,
-        approved
+        approved,
       );
 
       await loadData();
@@ -568,9 +557,7 @@ export default function AdminDashboard() {
       setNotice(
         result?.notificationError
           ? `Decision saved, but notification failed: ${result.notificationError}`
-          : `Application ${
-              approved ? "approved" : "rejected"
-            } successfully.`
+          : `Application ${approved ? "approved" : "rejected"} successfully.`,
       );
     } catch (error) {
       setNotice(error.message || "Could not update application.");
@@ -629,17 +616,28 @@ export default function AdminDashboard() {
           body: {
             action,
             user_id: target.id,
-            ...(newRole ? { new_role: newRole } : {})
-          }
-        }
+            ...(newRole ? { new_role: newRole } : {}),
+          },
+        },
       );
 
-      if (error) throw error;
+      if (error) {
+        let message = error.message;
+
+        try {
+          const body = await error.context.json();
+          if (body && body.error) {
+            message = body.error;
+          }
+        } catch (e) {
+          // no readable message from the server, keep the default one
+        }
+
+        throw new Error(message);
+      }
 
       if (data?.error || !data?.success) {
-        throw new Error(
-          data?.error || "Account operation failed."
-        );
+        throw new Error(data?.error || "Account operation failed.");
       }
 
       setNotice(data.message || "User account updated successfully.");
@@ -665,9 +663,7 @@ export default function AdminDashboard() {
       setNotice("Notification preference saved.");
     } catch (error) {
       setNotifications(previous);
-      setNotice(
-        error.message || "Could not save notification preference."
-      );
+      setNotice(error.message || "Could not save notification preference.");
     } finally {
       setSavingNotification(false);
     }
@@ -682,13 +678,13 @@ export default function AdminDashboard() {
     {
       label: "Certificates issued",
       value: counts.certificates,
-      icon: FileCheck2
+      icon: FileCheck2,
     },
     {
       label: "Marketplace parts",
       value: counts.components,
-      icon: Scale
-    }
+      icon: Scale,
+    },
   ];
 
   const renderOverview = () => (
@@ -698,19 +694,14 @@ export default function AdminDashboard() {
           const Icon = stat.icon;
 
           return (
-            <div
-              className="dashboard-card admin-stat-card"
-              key={stat.label}
-            >
+            <div className="dashboard-card admin-stat-card" key={stat.label}>
               <div className="admin-stat-label">
                 <span>{stat.label}</span>
                 <Icon size={21} />
               </div>
 
               <div className="admin-stat-value">
-                {loading
-                  ? "—"
-                  : stat.value.toLocaleString("en-IN")}
+                {loading ? "—" : stat.value.toLocaleString("en-IN")}
               </div>
             </div>
           );
@@ -719,21 +710,15 @@ export default function AdminDashboard() {
 
       <div className="dashboard-card">
         <div className="dashboard-card-header">
-          <h2 className="dashboard-card-title">
-            Platform activity
-          </h2>
+          <h2 className="dashboard-card-title">Platform activity</h2>
         </div>
 
         <div className="admin-overview-grid">
           {[
             ["Registered users", users.length, "users"],
-            [
-              "Pending recycler applications",
-              pending.length,
-              "approvals"
-            ],
+            ["Pending recycler applications", pending.length, "approvals"],
             ["Pickup requests", pickups.length, "pickups"],
-            ["Marketplace orders", orders.length, "orders"]
+            ["Marketplace orders", orders.length, "orders"],
           ].map(([label, value, route]) => (
             <button
               type="button"
@@ -746,9 +731,7 @@ export default function AdminDashboard() {
               </span>
 
               <span className="admin-activity-content">
-                <span className="action-card-title">
-                  {label}
-                </span>
+                <span className="action-card-title">{label}</span>
 
                 <span className="action-card-desc">
                   {loading ? "Loading..." : `${value} records`}
@@ -771,9 +754,7 @@ export default function AdminDashboard() {
     return (
       <div className="dashboard-card">
         <div className="dashboard-card-header">
-          <h2 className="dashboard-card-title">
-            Platform Users
-          </h2>
+          <h2 className="dashboard-card-title">Platform Users</h2>
           <span>
             {filteredUsers.length} of {users.length} accounts
           </span>
@@ -788,9 +769,7 @@ export default function AdminDashboard() {
                 userRoleFilter === role ? "active" : ""
               }`}
               onClick={() => {
-                setUserRoleFilter(
-                  userRoleFilter === role ? "All" : role
-                );
+                setUserRoleFilter(userRoleFilter === role ? "All" : role);
                 changePage("users", 1);
               }}
             >
@@ -876,7 +855,7 @@ export default function AdminDashboard() {
             "Organization",
             "Role",
             "Registered",
-            "Details"
+            "Details",
           ]}
           loading={loading}
           empty="No users match the selected filters."
@@ -889,7 +868,7 @@ export default function AdminDashboard() {
                 <td>
                   <span
                     className={`admin-user-role role-${String(
-                      item.role || "unknown"
+                      item.role || "unknown",
                     ).toLowerCase()}`}
                   >
                     {item.role || "Unknown"}
@@ -903,7 +882,7 @@ export default function AdminDashboard() {
                     aria-expanded={expandedUserId === item.id}
                     onClick={() =>
                       setExpandedUserId(
-                        expandedUserId === item.id ? null : item.id
+                        expandedUserId === item.id ? null : item.id,
                       )
                     }
                   >
@@ -938,9 +917,7 @@ export default function AdminDashboard() {
 
                       <div>
                         <span>Organization</span>
-                        <strong>
-                          {item.organization || "Not provided"}
-                        </strong>
+                        <strong>{item.organization || "Not provided"}</strong>
                       </div>
                     </div>
 
@@ -950,23 +927,17 @@ export default function AdminDashboard() {
 
                         <span
                           className={
-                            item.is_active === false
-                              ? "inactive"
-                              : "active"
+                            item.is_active === false ? "inactive" : "active"
                           }
                         >
-                          {item.is_active === false
-                            ? "Deactivated"
-                            : "Active"}
+                          {item.is_active === false ? "Deactivated" : "Active"}
                         </span>
                       </div>
 
-                      {item.role !== "Admin" &&
-                      item.id !== user?.id ? (
+                      {item.role !== "Admin" && item.id !== user?.id ? (
                         <>
                           <label className="admin-user-role-control">
                             Change role
-
                             <select
                               value={
                                 item.role === "Recycler"
@@ -978,7 +949,7 @@ export default function AdminDashboard() {
                                 manageUserAccount(
                                   item,
                                   "change_role",
-                                  event.target.value
+                                  event.target.value,
                                 )
                               }
                             >
@@ -1038,9 +1009,7 @@ export default function AdminDashboard() {
   const renderPickups = () => (
     <div className="dashboard-card">
       <div className="dashboard-card-header">
-        <h2 className="dashboard-card-title">
-          Pickup Operations
-        </h2>
+        <h2 className="dashboard-card-title">Pickup Operations</h2>
         <span>{filteredPickups.length} requests</span>
       </div>
 
@@ -1061,7 +1030,7 @@ export default function AdminDashboard() {
           "Location",
           "Date",
           "Recycler",
-          "Status"
+          "Status",
         ]}
         loading={loading}
         empty="No matching pickup requests found."
@@ -1076,9 +1045,7 @@ export default function AdminDashboard() {
             <td>{date(item.preferredDate)}</td>
             <td>{item.recyclerName || "Unassigned"}</td>
             <td>
-              <span className="admin-status">
-                {item.status || "Unknown"}
-              </span>
+              <span className="admin-status">{item.status || "Unknown"}</span>
             </td>
           </tr>
         ))}
@@ -1095,16 +1062,12 @@ export default function AdminDashboard() {
   const renderApprovals = () => (
     <div className="dashboard-card">
       <div className="dashboard-card-header">
-        <h2 className="dashboard-card-title">
-          Recycler Applications
-        </h2>
+        <h2 className="dashboard-card-title">Recycler Applications</h2>
         <span>{pending.length} pending</span>
       </div>
 
       <div className="admin-filter">
-        <label htmlFor="application-filter">
-          Application status
-        </label>
+        <label htmlFor="application-filter">Application status</label>
 
         <select
           id="application-filter"
@@ -1128,7 +1091,7 @@ export default function AdminDashboard() {
           "Facility",
           "Submitted",
           "Status",
-          "Actions"
+          "Actions",
         ]}
         loading={loading}
         empty="No applications match this filter."
@@ -1140,9 +1103,7 @@ export default function AdminDashboard() {
             <td>{date(item.submitted_at)}</td>
             <td>
               <span
-                className={`admin-status ${String(
-                  item.status
-                ).toLowerCase()}`}
+                className={`admin-status ${String(item.status).toLowerCase()}`}
               >
                 {item.status || "Unknown"}
               </span>
@@ -1207,7 +1168,7 @@ export default function AdminDashboard() {
         image: component.image || "/images/ram.svg",
         specs: JSON.stringify(component.specs || {}, null, 2),
         salvaged_from: component.salvaged_from || "",
-        testing_notes: component.testing_notes || ""
+        testing_notes: component.testing_notes || "",
       });
     } else {
       setEditingComponentId(null);
@@ -1226,7 +1187,7 @@ export default function AdminDashboard() {
         image: "/images/ram.svg",
         specs: "{}",
         salvaged_from: "",
-        testing_notes: ""
+        testing_notes: "",
       });
     }
 
@@ -1253,20 +1214,15 @@ export default function AdminDashboard() {
       !componentDraft.category.trim() ||
       !Number.isFinite(price) ||
       price < 0 ||
-      (
-        originalPrice !== null &&
-        (
-          !Number.isFinite(originalPrice) ||
-          originalPrice < 0
-        )
-      ) ||
+      (originalPrice !== null &&
+        (!Number.isFinite(originalPrice) || originalPrice < 0)) ||
       !Number.isInteger(quantity) ||
       quantity < 0 ||
       !componentDraft.seller_name.trim() ||
       !componentDraft.image.trim()
     ) {
       setNotice(
-        "Enter a component name, category, valid non-negative price and whole-number stock."
+        "Enter a component name, category, valid non-negative price and whole-number stock.",
       );
       return;
     }
@@ -1280,11 +1236,7 @@ export default function AdminDashboard() {
       return;
     }
 
-    if (
-      !specs ||
-      Array.isArray(specs) ||
-      typeof specs !== "object"
-    ) {
+    if (!specs || Array.isArray(specs) || typeof specs !== "object") {
       setNotice("Specifications must be a JSON object.");
       return;
     }
@@ -1307,7 +1259,7 @@ export default function AdminDashboard() {
         image: componentDraft.image.trim(),
         specs,
         salvaged_from: componentDraft.salvaged_from.trim() || null,
-        testing_notes: componentDraft.testing_notes.trim() || null
+        testing_notes: componentDraft.testing_notes.trim() || null,
       };
 
       let query;
@@ -1339,14 +1291,12 @@ export default function AdminDashboard() {
       setNotice(
         editingComponentId
           ? "Marketplace listing updated."
-          : "Marketplace listing created."
+          : "Marketplace listing created.",
       );
 
       await loadData();
     } catch (error) {
-      setNotice(
-        error.message || "Could not save marketplace listing."
-      );
+      setNotice(error.message || "Could not save marketplace listing.");
     } finally {
       setBusyId(null);
     }
@@ -1357,7 +1307,7 @@ export default function AdminDashboard() {
 
     if (
       !window.confirm(
-        `Delete marketplace listing “${component.name}”? This cannot be undone.`
+        `Delete marketplace listing “${component.name}”? This cannot be undone.`,
       )
     ) {
       return;
@@ -1376,9 +1326,7 @@ export default function AdminDashboard() {
       setNotice("Marketplace listing deleted.");
       await loadData();
     } catch (error) {
-      setNotice(
-        error.message || "Could not delete marketplace listing."
-      );
+      setNotice(error.message || "Could not delete marketplace listing.");
     } finally {
       setBusyId(null);
     }
@@ -1389,20 +1337,8 @@ export default function AdminDashboard() {
 
     const allowed =
       field === "status"
-        ? [
-            "Pending",
-            "Processing",
-            "Shipped",
-            "Delivered",
-            "Cancelled"
-          ]
-        : [
-            "Pending",
-            "Paid",
-            "Failed",
-            "Refunded",
-            "Not Required"
-          ];
+        ? ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"]
+        : ["Pending", "Paid", "Failed", "Refunded", "Not Required"];
 
     if (!allowed.includes(value)) return;
 
@@ -1410,7 +1346,7 @@ export default function AdminDashboard() {
       field === "payment_status" &&
       value === "Paid" &&
       !window.confirm(
-        "Confirm that payment has been independently received and verified before marking this order Paid."
+        "Confirm that payment has been independently received and verified before marking this order Paid.",
       )
     ) {
       return;
@@ -1428,16 +1364,14 @@ export default function AdminDashboard() {
 
       setOrders((current) =>
         current.map((item) =>
-          item.id === order.id
-            ? { ...item, [field]: value }
-            : item
-        )
+          item.id === order.id ? { ...item, [field]: value } : item,
+        ),
       );
 
       setNotice(
         field === "status"
           ? "Order status updated."
-          : "Payment status updated."
+          : "Payment status updated.",
       );
     } catch (error) {
       setNotice(error.message || "Could not update order.");
@@ -1449,9 +1383,7 @@ export default function AdminDashboard() {
   const renderMarketplace = () => (
     <div className="dashboard-card">
       <div className="dashboard-card-header">
-        <h2 className="dashboard-card-title">
-          Marketplace Inventory
-        </h2>
+        <h2 className="dashboard-card-title">Marketplace Inventory</h2>
         <span>{components.length} listings</span>
       </div>
 
@@ -1482,7 +1414,7 @@ export default function AdminDashboard() {
           "Condition",
           "Price",
           "Stock",
-          "Actions"
+          "Actions",
         ]}
         loading={loading}
         empty="No inventory records found."
@@ -1529,23 +1461,15 @@ export default function AdminDashboard() {
           className="admin-modal-backdrop"
           role="presentation"
           onMouseDown={(event) => {
-            if (
-              event.target === event.currentTarget &&
-              !busyId
-            ) {
+            if (event.target === event.currentTarget && !busyId) {
               setComponentEditorOpen(false);
             }
           }}
         >
-          <form
-            className="admin-editor-modal"
-            onSubmit={saveComponent}
-          >
+          <form className="admin-editor-modal" onSubmit={saveComponent}>
             <div className="dashboard-card-header">
               <h3 className="dashboard-card-title">
-                {editingComponentId
-                  ? "Edit component"
-                  : "Add component"}
+                {editingComponentId ? "Edit component" : "Add component"}
               </h3>
 
               <button
@@ -1569,7 +1493,7 @@ export default function AdminDashboard() {
                   onChange={(event) =>
                     setComponentDraft({
                       ...componentDraft,
-                      name: event.target.value
+                      name: event.target.value,
                     })
                   }
                 />
@@ -1584,7 +1508,7 @@ export default function AdminDashboard() {
                   onChange={(event) =>
                     setComponentDraft({
                       ...componentDraft,
-                      category: event.target.value
+                      category: event.target.value,
                     })
                   }
                 />
@@ -1601,7 +1525,7 @@ export default function AdminDashboard() {
                   onChange={(event) =>
                     setComponentDraft({
                       ...componentDraft,
-                      price: event.target.value
+                      price: event.target.value,
                     })
                   }
                 />
@@ -1617,7 +1541,7 @@ export default function AdminDashboard() {
                   onChange={(event) =>
                     setComponentDraft({
                       ...componentDraft,
-                      original_price: event.target.value
+                      original_price: event.target.value,
                     })
                   }
                 />
@@ -1632,7 +1556,7 @@ export default function AdminDashboard() {
                   onChange={(event) =>
                     setComponentDraft({
                       ...componentDraft,
-                      condition: event.target.value
+                      condition: event.target.value,
                     })
                   }
                 />
@@ -1649,7 +1573,7 @@ export default function AdminDashboard() {
                   onChange={(event) =>
                     setComponentDraft({
                       ...componentDraft,
-                      quantity: event.target.value
+                      quantity: event.target.value,
                     })
                   }
                 />
@@ -1664,7 +1588,7 @@ export default function AdminDashboard() {
                   onChange={(event) =>
                     setComponentDraft({
                       ...componentDraft,
-                      seller_name: event.target.value
+                      seller_name: event.target.value,
                     })
                   }
                 />
@@ -1678,7 +1602,7 @@ export default function AdminDashboard() {
                   onChange={(event) =>
                     setComponentDraft({
                       ...componentDraft,
-                      seller_type: event.target.value
+                      seller_type: event.target.value,
                     })
                   }
                 />
@@ -1692,7 +1616,7 @@ export default function AdminDashboard() {
                   onChange={(event) =>
                     setComponentDraft({
                       ...componentDraft,
-                      warranty: event.target.value
+                      warranty: event.target.value,
                     })
                   }
                 />
@@ -1707,7 +1631,7 @@ export default function AdminDashboard() {
                   onChange={(event) =>
                     setComponentDraft({
                       ...componentDraft,
-                      image: event.target.value
+                      image: event.target.value,
                     })
                   }
                 />
@@ -1720,7 +1644,7 @@ export default function AdminDashboard() {
                   onChange={(event) =>
                     setComponentDraft({
                       ...componentDraft,
-                      tested: event.target.checked
+                      tested: event.target.checked,
                     })
                   }
                 />
@@ -1735,7 +1659,7 @@ export default function AdminDashboard() {
                   onChange={(event) =>
                     setComponentDraft({
                       ...componentDraft,
-                      specs: event.target.value
+                      specs: event.target.value,
                     })
                   }
                 />
@@ -1748,7 +1672,7 @@ export default function AdminDashboard() {
                   onChange={(event) =>
                     setComponentDraft({
                       ...componentDraft,
-                      salvaged_from: event.target.value
+                      salvaged_from: event.target.value,
                     })
                   }
                 />
@@ -1762,7 +1686,7 @@ export default function AdminDashboard() {
                   onChange={(event) =>
                     setComponentDraft({
                       ...componentDraft,
-                      testing_notes: event.target.value
+                      testing_notes: event.target.value,
                     })
                   }
                 />
@@ -1796,9 +1720,7 @@ export default function AdminDashboard() {
   const renderOrders = () => (
     <div className="dashboard-card">
       <div className="dashboard-card-header">
-        <h2 className="dashboard-card-title">
-          Marketplace Orders
-        </h2>
+        <h2 className="dashboard-card-title">Marketplace Orders</h2>
         <span>{filteredOrders.length} orders</span>
       </div>
 
@@ -1820,7 +1742,7 @@ export default function AdminDashboard() {
           "Payment",
           "Date",
           "Order status",
-          "Actions"
+          "Actions",
         ]}
         loading={loading}
         empty="No matching orders found."
@@ -1856,11 +1778,7 @@ export default function AdminDashboard() {
                 value={item.payment_status || "Pending"}
                 disabled={busyId === item.id}
                 onChange={(event) =>
-                  updateOrder(
-                    item,
-                    "payment_status",
-                    event.target.value
-                  )
+                  updateOrder(item, "payment_status", event.target.value)
                 }
               >
                 <option>Pending</option>
@@ -1885,13 +1803,9 @@ export default function AdminDashboard() {
   const renderCertificates = () => (
     <div className="dashboard-card">
       <div className="dashboard-card-header">
-        <h2 className="dashboard-card-title">
-          Certificate Ledger
-        </h2>
+        <h2 className="dashboard-card-title">Certificate Ledger</h2>
 
-        <Link to="/certificates">
-          Open certificate portal
-        </Link>
+        <Link to="/certificates">Open certificate portal</Link>
       </div>
 
       <DataTable
@@ -1901,16 +1815,14 @@ export default function AdminDashboard() {
           "Device",
           "Recycler",
           "Issue Date",
-          "Status"
+          "Status",
         ]}
         loading={loading}
         empty="No certificates found."
         rows={pageRows(certificates, "certificates").map((item) => (
           <tr key={item.id}>
             <td>
-              <Link to={`/certificates/${item.id}`}>
-                {item.id || "—"}
-              </Link>
+              <Link to={`/certificates/${item.id}`}>{item.id || "—"}</Link>
             </td>
             <td>{item.pickup_id || "—"}</td>
             <td>{item.item_name || "—"}</td>
@@ -1932,9 +1844,7 @@ export default function AdminDashboard() {
   const renderNotifications = () => (
     <div className="dashboard-card">
       <div className="dashboard-card-header">
-        <h2 className="dashboard-card-title">
-          Notification Settings
-        </h2>
+        <h2 className="dashboard-card-title">Notification Settings</h2>
       </div>
 
       <div className="admin-notification-row">
@@ -1948,9 +1858,7 @@ export default function AdminDashboard() {
             type="checkbox"
             checked={notifications}
             disabled={savingNotification}
-            onChange={(event) =>
-              updateNotifications(event.target.checked)
-            }
+            onChange={(event) => updateNotifications(event.target.checked)}
           />
 
           {savingNotification
@@ -1971,7 +1879,7 @@ export default function AdminDashboard() {
     marketplace: renderMarketplace,
     orders: renderOrders,
     certificates: renderCertificates,
-    notifications: renderNotifications
+    notifications: renderNotifications,
   };
 
   if (user?.role !== "Admin") {
@@ -1979,9 +1887,7 @@ export default function AdminDashboard() {
       <div className="container admin-dashboard">
         <div className="dashboard-card">
           <h2>Admin access required</h2>
-          <p>
-            Your account does not have permission to access this page.
-          </p>
+          <p>Your account does not have permission to access this page.</p>
         </div>
       </div>
     );
@@ -1996,12 +1902,11 @@ export default function AdminDashboard() {
           </div>
 
           <div>
-            <div className="dashboard-name">
-              Admin Dashboard
-            </div>
+            <div className="dashboard-name">Admin Dashboard</div>
 
             <div className="dashboard-sub">
-              Welcome, {user?.name || "Administrator"}. Manage EcoLoop operations.
+              Welcome, {user?.name || "Administrator"}. Manage EcoLoop
+              operations.
             </div>
           </div>
         </div>
@@ -2037,14 +1942,10 @@ export default function AdminDashboard() {
                 <Icon size={20} />
               </span>
 
-              <span className="action-card-title">
-                {item.label}
-              </span>
+              <span className="action-card-title">{item.label}</span>
 
               {item.id === "approvals" && pending.length > 0 && (
-                <span className="admin-nav-count">
-                  {pending.length}
-                </span>
+                <span className="admin-nav-count">{pending.length}</span>
               )}
             </button>
           );
@@ -2055,10 +1956,7 @@ export default function AdminDashboard() {
         <div className="admin-message" role="status">
           {notice}
 
-          <button
-            type="button"
-            onClick={() => setNotice("")}
-          >
+          <button type="button" onClick={() => setNotice("")}>
             Dismiss
           </button>
         </div>
@@ -2066,19 +1964,13 @@ export default function AdminDashboard() {
 
       {errors.length > 0 && (
         <div className="admin-error" role="alert">
-          <strong>
-            Some information could not be loaded.
-          </strong>
+          <strong>Some information could not be loaded.</strong>
 
           {errors.map((error, index) => (
             <p key={index}>{error}</p>
           ))}
 
-          <button
-            type="button"
-            onClick={loadData}
-            disabled={loading}
-          >
+          <button type="button" onClick={loadData} disabled={loading}>
             Retry
           </button>
         </div>
@@ -2086,7 +1978,7 @@ export default function AdminDashboard() {
 
       {/* Do not wrap the rendered page in another dashboard-card.
           Each page already renders its own card. */}
-      <div className="admin-current-page">
+      <div className="admin-current-page" ref={pageRef}>
         <div className="dashboard-card admin-current-page-header">
           <div className="dashboard-card-header">
             <h2 className="dashboard-card-title">
@@ -2094,9 +1986,7 @@ export default function AdminDashboard() {
               {active?.label || "Overview"}
             </h2>
 
-            <span className="admin-page-subtitle">
-              EcoLoop Administration
-            </span>
+            <span className="admin-page-subtitle">EcoLoop Administration</span>
           </div>
         </div>
 
