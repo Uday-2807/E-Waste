@@ -1,4 +1,3 @@
-
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
@@ -8,16 +7,19 @@ dotenv.config();
 
 const app = express();
 
-app.use(
-    cors({
-        origin: [
-            "http://localhost:3000",
-            "http://localhost:3001",
-            "http://localhost:3002",
-        ],
-    })
-);
+const allowedOrigins = [
+    "http://localhost:3000",
+    "http://localhost:3001",
+    "http://localhost:3002",
+    ...(process.env.APP_ORIGINS || "")
+        .split(",")
+        .map(origin => origin.trim())
+        .filter(Boolean)
+];
 
+app.use(cors({
+    origin: allowedOrigins
+}));
 app.use(express.json({ limit: "8mb" }));
 
 const ai = new GoogleGenAI({
@@ -330,6 +332,8 @@ Additional output rules:
 // START SERVER
 // =========================================
 
-app.listen(8788, () => {
-    console.log("Chat server running on http://localhost:8788");
+const PORT = process.env.PORT || 8788;
+
+app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Chat server running on port ${PORT}`);
 });
